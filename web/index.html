@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>吉原 今と江戸 3D</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:dark;--ink:#f3efe6;--dim:#b9b3a6;--panel:rgba(20,21,24,.78);--line:rgba(255,255,255,.14);--accent:#ffb765}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#15181d;color:var(--ink);font:14px/1.6 "Hiragino Sans","Noto Sans JP",sans-serif}
+body::before{content:'';position:fixed;inset:0 0 auto;height:110px;background:linear-gradient(rgba(10,14,20,.55),transparent);pointer-events:none}
+canvas{display:block;touch-action:none}
+h1{position:fixed;left:20px;top:16px;margin:0;font:600 22px/1.3 "Hiragino Mincho ProN","Noto Serif JP",serif;text-shadow:0 1px 8px rgba(0,0,0,.7)}
+h1 small{display:block;font:12px/1.6 "Hiragino Sans",sans-serif;color:#e8e3d8}
+#bar{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;width:max-content;max-width:calc(100vw - 24px)}
+#views{display:flex;gap:6px;flex-wrap:wrap}
+button{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:7px;padding:6px 12px;min-height:36px;cursor:pointer}
+button:hover{background:rgba(255,255,255,.1)}button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#22180c}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+label{display:flex;gap:10px;align-items:center;white-space:nowrap}input[type=range]{width:190px;accent-color:var(--accent)}output{min-width:4.4em;font-variant-numeric:tabular-nums}
+#hint{position:fixed;right:20px;top:18px;margin:0;color:#e8e3d8;font-size:12px;text-align:right;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+#src{position:fixed;left:0;right:0;bottom:6px;margin:0;text-align:center;font-size:11px;color:#dcd6ca;text-shadow:0 1px 4px #000;padding:0 10px}
+#load{position:fixed;inset:0;display:grid;place-content:center;background:#15181d;text-align:center;transition:opacity .6s}#load.done{opacity:0;pointer-events:none}
+@media(max-width:1000px){#bar{bottom:56px}}
+@media(max-width:640px){#hint{display:none}#bar{bottom:72px;padding:8px 10px}button{padding:6px 9px;font-size:13px}h1{font-size:18px}}
+#era{position:fixed;left:50%;top:16px;transform:translateX(-50%);display:flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px;gap:4px;z-index:3}
+#era button{border:0;min-width:104px;min-height:40px;font-size:15px}
+#labels span{position:fixed;left:0;top:0;padding:1px 8px;border-radius:4px;background:rgba(18,16,14,.74);color:#fff6e6;font-size:12.5px;white-space:nowrap;pointer-events:none;visibility:hidden}
+#fade{position:fixed;inset:0;background:#0d0c0b;opacity:0;pointer-events:none;transition:opacity .22s}#fade.on{opacity:1}
+#wait{position:fixed;left:50%;top:76px;transform:translateX(-50%);margin:0;background:var(--panel);padding:6px 14px;border-radius:8px}[hidden]{display:none!important}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);margin:0}
+@media(max-width:900px){#era{top:74px}#wait{top:130px}#hint{display:none}}
+@media(max-width:640px){#src{font-size:10px;line-height:1.45}#bar{bottom:84px}#views{flex-wrap:nowrap;overflow-x:auto;max-width:calc(100vw - 46px)}#views button{flex:none}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/build/three.module.js","three/addons/":"./vendor/addons/"}}</script></head>
+<body><h1><span id="t">江戸後期の新吉原</span><small id="s">同じ場所の復元</small></h1><p id="hint"></p>
+<div id="era" role="group" aria-label="時代"><button type="button" data-era="now" aria-pressed="false">今</button><button type="button" data-era="edo" aria-pressed="true">江戸後期</button></div>
+<div id="labels" aria-hidden="true"></div>
+<div id="bar"><div id="views" role="group" aria-label="視点"></div><label>時刻 <input id="time" type="range" min="5" max="28" step="0.25" value="10"><output id="clock"></output></label><label><input id="names" type="checkbox" checked>地名と旧範囲</label></div>
+<p id="src"></p><div id="fade"></div><p id="wait" role="status" hidden>読み込んでいます…</p>
+<div id="load" role="status">町を読み込んでいます…</div>
+<script type="module" src="./main.js"></script></body></html>
