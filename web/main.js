@@ -164,10 +164,11 @@ const ej=await get('edo.json','json'),fr=ej.frame,PO=fr.O,PU=fr.U,PV=fr.V;
 const at=(a,b,z)=>w(PO[0]+PU[0]*a+PV[0]*b,PO[1]+PU[1]*a+PV[1]*b,z);
 const VIEWS={'全景':[at(-255,-215,190),at(75,8,0)],'区画':[at(-60,60,120),at(85,-8,0)],'見返り柳':[at(-158,-60,0),at(-138,-36,5.6),1],'大門':[at(-62,-9.5,0),at(-43,.8,4.9),1],'仲之町':[at(-34,-3.6,0),at(10,-2.2,5.0),1],'江戸町一丁目':[at(1.2,24,0),at(-3.4,38,4.35),1],'張見世':[w(...ej.hari[0].slice(0,3)),w(...ej.hari[0].slice(3)),1],'水道尻':[at(203,-3.6,0),at(160,-1.6,5.2),1]};
 let walk=false,fly=null,view='全景';const keys={},look={y:0,p:0};
-function go(n,now){const[p,t,wk]=VIEWS[n];walk=!!wk;ctl.enabled=!walk;cam.near=walk?.15:1.5;cam.fov=walk?62:46;cam.updateProjectionMatrix();
+let drop=null;
+function go(n,now){const[p,t,wk]=VIEWS[n];drop=null;walk=!!wk;ctl.enabled=!walk;cam.near=walk?.15:1.5;cam.fov=walk?62:46;cam.updateProjectionMatrix();
   if(walk||now||still){cam.position.copy(p);if(walk)free();ctl.target.copy(t);cam.lookAt(t);fly=null;const e_=cam.position.clone();if(walk)e_.y=heightAt(e_.x,e_.z)+1.65;const d=t.clone().sub(e_).normalize();look.y=Math.atan2(-d.x,-d.z);look.p=Math.asin(d.y)}else fly={a:cam.position.clone(),b:p,c:ctl.target.clone(),d:t,k:0};
   view=n;document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.textContent==n));shadowDirty=true;
-  $('#hint').textContent=walk?'W A S D / 矢印キーで移動　ドラッグで見回す　Shiftで速く':'ドラッグで回転　右ドラッグで移動　ホイールで拡大'}
+  $('#hint').textContent=walk?'W A S D / 矢印キーで移動　ドラッグで見回す　Shiftで速く':'地名を押すとそこに降ります　ドラッグで回転　右ドラッグで移動　ホイールで拡大'}
 for(const n in VIEWS){const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>{go(n);b.blur()};$('#views').append(b)}
 addEventListener('keydown',e=>{if(walk&&e.target.tagName!='INPUT'&&/^(Arrow|Key[WASD])/.test(e.code))e.preventDefault();keys[e.code]=e.target.tagName!='INPUT'});addEventListener('keyup',e=>keys[e.code]=false);addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 let drag=null;const el=R.domElement;el.addEventListener('pointerdown',e=>{fly=null;if(walk){drag=[e.clientX,e.clientY,performance.now(),0];el.setPointerCapture(e.pointerId)}});
@@ -192,10 +193,36 @@ const box=$('#labels'),NOWL=[[...PT(-44,0),11,'大門跡'],[...PT(87,0),20,'仲�
 function PT(a,b){return[PO[0]+PU[0]*a+PV[0]*b,PO[1]+PU[1]*a+PV[1]*b]}
 // at street level: the name of each side street at its corner, and the main street in between
 const KN=1.937,CORNER=[['江戸町一丁目','江戸町二丁目'],['揚屋町','角町'],['京町一丁目','京町二丁目']].flatMap(([a,b],i)=>[[...PT(i*45*KN,3*KN+3),6.6,a,1],[...PT(i*45*KN,-3*KN-3),6.6,b,1]]).concat([-12,22,67,105].map(a=>[...PT(a*KN,0),7.4,'仲之町',1]));
-let tags=[];function setLabels(){box.replaceChildren();const L=era=='now'?NOWL.concat([[...E.data.shrine,14,'吉原神社'],[...E.data.willow,11,'見返り柳']]):E.data.labels.concat(CORNER);tags=L.map(l=>{const e=document.createElement('span');e.textContent=l[3];box.append(e);return{e,n:l[3],st:l[4],p:w(l[0],l[1],l[2])}})}
+let tags=[];function setLabels(){box.replaceChildren();const L=era=='now'?NOWL.concat([[...E.data.shrine,14,'吉原神社'],[...E.data.willow,11,'見返り柳']]):E.data.labels.concat(CORNER);tags=L.map(l=>{const go_=l[3]!='旧吉原の範囲',e=document.createElement(go_?'button':'span');e.textContent=l[3];if(go_){e.type='button';e.setAttribute('aria-label',l[3]+'に降りる')}box.append(e);const t={e,n:l[3],st:l[4],x:l[0],y:l[1],p:w(l[0],l[1],l[2])};if(go_)e.onclick=()=>{land(t);e.blur()};return t})}
+box.addEventListener('wheel',e=>{e.preventDefault();el.dispatchEvent(new WheelEvent('wheel',e))},{passive:false});
+// ---- coming down at a place name: where to stand and what to look at, in plan coordinates [a,b, a,b,height of the thing looked at above the ground]
+const GK=KN,KB={p:85.1*KN,m:-74.1*KN},SIDE={'江戸町一丁目':[0,1],'揚屋町':[1,1],'京町一丁目':[2,1],'江戸町二丁目':[0,-1],'角町':[1,-1],'京町二丁目':[2,-1]},
+  inari=(a,g)=>{const b=(g>0?87.5:77.5)*GK;return[a*GK-g*1.2,g*(b-3.2),a*GK,g*(b+6.5),1.5]},
+  SPOT={'仲之町':t=>[t.a,-3.6,t.a+40,-2.4,2.2],'伏見町':[-17*GK,-22*GK,-17*GK,-60*GK,1.8],'浄念河岸（西河岸）':[45*GK,KB.p,100*GK,KB.p,1.6],'羅生門河岸':[45*GK,KB.m,100*GK,KB.m,1.6],
+    '明石稲荷':inari(-19.5,-1),'榎本稲荷':inari(-19.5,1),'九郎助稲荷':inari(111,-1),'開運稲荷':inari(111,1),'大門':[-62,-9.5,-43,.8,2.4],'待合の辻':[-39,1.2,10,-1.5,2.4],'四郎兵衛会所':t=>[t.a+6,t.b*.12,t.a,t.b,1.8],'面番所':t=>[t.a+6,t.b*.12,t.a,t.b,1.8],
+    'お歯黒どぶ':[62*GK,98.4*GK,50*GK,96*GK,-1.2],'水道尻':[107*GK,-3.6,113.4*GK,0,2.4],'五十間道':[-126,-39.5,-100,-36.5,2],'見返り柳':[-158,-60,-138,-36,2.6],'高札場':[-157.5,-28,-150.5,-25.5,1.8],'吉徳稲荷':[-142.5,-37,-140.5,-28,1.6],'衣紋坂':[-153,-37.5,-125,-39.5,.6],'日本堤':[-158,60,-158,-20,1.6],'山谷堀':[-169,-70,-180,-20,0],'浅草田圃':[200,250,40,70,3]},
+  ab=(x,y)=>{const u=x-PO[0],v=y-PO[1],d=PU[0]*PV[1]-PU[1]*PV[0];return[(u*PV[1]-v*PV[0])/d,(PU[0]*v-PU[1]*u)/d]};
+// no spot of its own: the open place nearby with the longest view down a street, or one that faces the thing
+function opening(x,z,R,face){let best=null;const clear=(u,v,dx,dz,n)=>{let k=0;while(k<n&&!blocked(u+dx*(k+1),v+dz*(k+1)))k++;return k};
+  for(let r=face?5:0;r<=R;r+=2.5)for(let i=0,n=Math.max(1,Math.round(r*1.6));i<n;i++){const a=i/n*6.2832,u=x+Math.cos(a)*r,v=z+Math.sin(a)*r;if(blocked(u,v))continue;
+    if(face){const c=clear(u,v,-Math.cos(a),-Math.sin(a),Math.ceil(r))/r,q=c*20-Math.abs(r-9);if(!best||q>best.q)best={q,u,v,tx:x,tz:z};continue}
+    for(let j=0;j<16;j++){const h=j*Math.PI/8,dx=Math.cos(h),dz=Math.sin(h),q=clear(u,v,dx,dz,60)+.35*clear(u,v,-dx,-dz,15)-r*.45;if(!best||q>best.q)best={q,u,v,tx:u+dx*30,tz:v+dz*30}}}
+  return best||{u:x,v:z,tx:x+10,tz:z}}
+function spot(t){[t.a,t.b]=ab(t.x,t.y);let s=null;
+  if(era=='edo'){const d=SIDE[t.n];if(d){const c=d[0]*45*GK+1.3,g=d[1],L=(g>0?80:69)*GK,n=3*GK;s=t.st?[c,g*(n+1.5),c-1.3,g*(n+L*.6),1.8]:[c,g*(n+L*.32),c-1.3,g*(n+L*.95),1.8]}else s=SPOT[t.n];if(typeof s=='function')s=s(t)}
+  else if(t.n=='仲之町通り')s=[t.a-60,0,t.a+40,0,3];
+  let p,q,h;if(s){p=at(s[0],s[1],0);q=at(s[2],s[3],0);h=s[4]}else{const o=opening(t.p.x,t.p.z,/丁目/.test(t.n)?45:14,/神社|柳/.test(t.n));p=new V3(o.u,0,o.v);q=new V3(o.tx,0,o.tz);h=/神社|柳/.test(t.n)?2.6:2.4}
+  for(let r=0;r<40&&blocked(p.x,p.z);r+=.5)for(let i=0;i<24;i++){const a=i/24*6.2832,u=p.x+Math.cos(a)*r,v=p.z+Math.sin(a)*r;if(!blocked(u,v)){p.x=u;p.z=v;r=99;break}}
+  p.y=heightAt(p.x,p.z)+1.65;q.y=heightAt(q.x,q.z)+h;return[p,q]}
+function afoot(p,y,pi){drop=null;fly=null;walk=true;ctl.enabled=false;cam.near=.15;cam.fov=62;cam.updateProjectionMatrix();cam.position.copy(p);if(blocked(p.x,p.z))free();look.y=y;look.p=pi;shadowDirty=true;$('#hint').textContent='W A S D / 矢印キーで移動　ドラッグで見回す　Shiftで速く　上空へは「全景」'}
+async function land(t){if(busy||drop)return;const[p,q]=spot(t),d=q.clone().sub(p).normalize(),y=Math.atan2(-d.x,-d.z),pi=THREE.MathUtils.clamp(Math.asin(d.y),-.5,.5);view=t.n;document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed','false'));
+  if(still)return afoot(p,y,pi);
+  if(walk){drop={wait:1};$('#fade').classList.add('on');await new Promise(r=>setTimeout(r,230));if(drop?.wait)afoot(p,y,pi);$('#fade').classList.remove('on');return}
+  fly=null;ctl.enabled=false;drop={see:p.clone().add(new V3(-Math.sin(y)*30,0,-Math.cos(y)*30)),a:cam.position.clone(),b:p,qa:cam.quaternion.clone(),qb:new THREE.Quaternion().setFromEuler(new THREE.Euler(pi,y,0,'YXZ')),y,pi,k:0,T:THREE.MathUtils.clamp(1.6+cam.position.distanceTo(p)/260,1.8,3.2)}}
+
 // today's view keeps the outline of the old moat as a faint curtain
 const old=(()=>{const k=fr.ken,a0=-25.8*k,a1=119*k,b0=-86.5*k,b1=97.5*k,q=[[a0,b0],[a1,b0],[a1,b1],[a0,b1],[a0,b0]],p=[],c=[];for(let i=0;i<4;i++){const A=PT(...q[i]),B=PT(...q[i+1]);for(const[P,h]of[[A,0],[B,0],[B,1],[A,0],[B,1],[A,1]]){p.push(P[0],2+h*16,-P[1]);c.push(1,.50,.14,h?.04:.62)}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c,4));const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,side:THREE.DoubleSide,depthWrite:false,depthTest:false,fog:false}));m.renderOrder=5;scene.add(m);return m})();
-const v_=new V3();function drawLabels(){old.visible=era=='now'&&!walk&&$('#names').checked;const on=$('#names').checked;box.hidden=!on;if(!on)return;const R_=[],seen={};const L_=walk?[...tags].sort((a,b)=>a.p.distanceToSquared(cam.position)-b.p.distanceToSquared(cam.position)):tags;for(const t of L_){v_.copy(t.p);if(walk)v_.y=Math.min(v_.y,cam.position.y+3.4);const near=!walk||Math.hypot(t.p.x-cam.position.x,t.p.z-cam.position.z)<(t.far||95);v_.project(cam);const x=(v_.x+1)/2*innerWidth,y=(1-v_.y)/2*innerHeight,hw=t.e.offsetWidth/2+4;let ok=near&&(walk?!seen[t.n]:!t.st)&&v_.z<1&&x>hw&&x<innerWidth-hw&&y>(Math.abs(x-innerWidth/2)<hw+145?188:90)&&y<innerHeight-120;if(ok)for(const r of R_)if(Math.abs(r[0]-x)<r[2]+hw&&Math.abs(r[1]-y)<26){ok=false;break}t.e.style.visibility=ok?'visible':'hidden';if(ok){seen[t.n]=1;R_.push([x,y,hw]);t.e.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`}}}
+const v_=new V3();function drawLabels(){old.visible=era=='now'&&!walk&&$('#names').checked;const on=$('#names').checked&&!(drop&&!drop.wait);box.hidden=!on;if(!on)return;const R_=[],seen={};const L_=walk?[...tags].sort((a,b)=>a.p.distanceToSquared(cam.position)-b.p.distanceToSquared(cam.position)):tags;for(const t of L_){v_.copy(t.p);if(walk)v_.y=Math.min(v_.y,cam.position.y+3.4);const near=!walk||Math.hypot(t.p.x-cam.position.x,t.p.z-cam.position.z)<(t.far||95);v_.project(cam);const x=(v_.x+1)/2*innerWidth,y=(1-v_.y)/2*innerHeight,hw=t.e.offsetWidth/2+4;let ok=near&&(walk?!seen[t.n]:!t.st)&&v_.z<1&&x>hw&&x<innerWidth-hw&&y>(Math.abs(x-innerWidth/2)<hw+145?188:90)&&y<innerHeight-120;if(ok)for(const r of R_)if(Math.abs(r[0]-x)<r[2]+hw&&Math.abs(r[1]-y)<26){ok=false;break}t.e.style.visibility=ok?'visible':'hidden';if(ok){seen[t.n]=1;R_.push([x,y,hw]);t.e.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`}}}
 // ---- the switch: same place, same camera, other century
 const TXT={now:['現在の吉原','東京都台東区千束四丁目 周辺','出典：国土交通省 Project PLATEAU（台東区 2025年度）、国土地理院 空中写真・標高タイルを加工して作成。屋根・外壁・樹木・吉原神社の鳥居は推定による表現です。'],edo:['江戸後期の新吉原','同じ場所の復元（春、桜の植えられた頃）','街区の寸法は「新吉原之図」（国立国会図書館蔵）を読み取り、今の道路に合わせました。建物の並び・間取り・色、堀の外側、田畑は推定です。遊女の多くは借金に縛られ、堀と大門で自由な外出を禁じられていました。人物と店は創作です。']};
 let busy=false,frames=0;
@@ -207,8 +234,9 @@ document.querySelectorAll('#era button').forEach(b=>b.onclick=()=>{setEra(b.data
 addEventListener('keydown',e=>{if(e.code=='KeyE'&&!e.repeat&&!e.metaKey&&!e.ctrlKey)setEra(era=='edo'?'now':'edo')});
 const hq=new URLSearchParams(location.search);const h0=+hq.get('t')||10;$('#time').value=h0;await setEra(hq.get('e')=='now'?'now':'edo',true);setTime(h0);go(Object.keys(VIEWS)[+hq.get('v')||0],true);
 let last=performance.now(),acc=0,cnt=0;
-const tick=now=>{const raw=(now-last)/1000,dt=Math.min(raw,.1);last=now;
+const tick=now=>{const raw=Math.max(0,now-last)/1000,dt=Math.min(raw,.1);last=now;
   if(fly){fly.k=Math.min(1,fly.k+dt/1.8);const e=fly.k*fly.k*(3-2*fly.k);cam.position.lerpVectors(fly.a,fly.b,e);ctl.target.lerpVectors(fly.c,fly.d,e);if(fly.k==1)fly=null}
-  if(walk)step(dt);else{ctl.update();const m=heightAt(cam.position.x,cam.position.z)+1.5;if(cam.position.y<m)cam.position.y=m}
+  if(drop&&!drop.wait){const o=drop;o.k=Math.min(1,o.k+dt/o.T);const k=o.k,e=1-(1-k)**3,f=k*k*(3-2*k);cam.position.set(o.a.x+(o.b.x-o.a.x)*e,o.a.y+(o.b.y-o.a.y)*f*f,o.a.z+(o.b.z-o.a.z)*e);cam.lookAt(o.see);const q_=cam.quaternion.clone(),S=(a,b)=>THREE.MathUtils.smoothstep(k,a,b);cam.quaternion.slerpQuaternions(o.qa,q_,S(0,.35)).slerp(o.qb,S(.6,1));cam.fov=46+16*f;cam.updateProjectionMatrix();ctl.target.copy(o.b);if(k==1)afoot(o.b,o.y,o.pi)}   // straight down into the street at the end
+  else if(walk)step(dt);else{ctl.update();const m=heightAt(cam.position.x,cam.position.z)+1.5;if(cam.position.y<m)cam.position.y=m}
   people(dt);lamps();shadows();drawLabels();comp.render(dt);if(frames>12&&raw<.2&&!document.hidden){acc+=raw;if(++cnt>=45||acc>1.5){const a=acc/cnt;acc=cnt=0;const p=R.getPixelRatio();if(a>.021&&p>.8){R.setPixelRatio(Math.max(.8,p*.88));size();comp.render(0)}}}if(++frames==2)$('#load').classList.add('done')};R.setAnimationLoop(tick);
-window.__dbg={tick,stride,pose,foot,THREE,get clock(){return clock},set clock(v){clock=v},blocked,lights,comp,R,cam,ctl,go,setTime,setEra,scene,VIEWS,look,at,get E(){return E},get era(){return era}};
+window.__dbg={tick,land,spot,get tags(){return tags},get walk(){return walk},get drop(){return drop},stride,pose,foot,THREE,get clock(){return clock},set clock(v){clock=v},blocked,lights,comp,R,cam,ctl,go,setTime,setEra,scene,VIEWS,look,at,get E(){return E},get era(){return era}};
