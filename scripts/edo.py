@@ -385,6 +385,10 @@ for sg,LN in((1,80*k),(-1,69*k)):
 a=-22.2*k;q=NK+2
 while q<NK+66*k:w=rng.uniform(2.2,3.4)*k;shop(*[W(a+3.2*k,-q-w+.08),W(a+3.2*k,-q-.08),U],3.1*k,PL,True,True);stat['shop']+=1;q+=w
 labels.append([*W(-18*k,-40*k),PL+8,'伏見町'])
+def shrine(F,PL):
+    F.flat('stone',-.5,3.1,-2.4,.7,PL+.35,(.6,.6,.58));F.rect('stone',-.5,3.1,.7,PL-.1,PL+.35,(.55,.55,.53))
+    for s in(.1,2.5):F.v('lacquer',s,0,PL+.35,PL+2.4,.16,.16,W3);F.side('timber',s,-2,0,PL+.35,PL+2.4,MD)
+    F.rect('timber',.1,2.5,-2,PL+.3,PL+2.4,MD);F.rect('timber',.1,2.5,-.5,PL+.35,PL+2.1,(.8,.68,.52));lattice(F,.3,2.3,PL+.7,PL+2.0,-.46,DK,.11,.03);F.h('lacquer',0,2.6,.03,PL+2.3,.16,.18,W3);gable(F,'kawara',0,2.6,.2,-2.2,PL+2.45,.6,TC,.5,.4)
 # kashi rows
 for sg,bs,D in((1,(83+4.5)*k,5.6*k),(-1,(72+5.5)*k,5*k)):
     a=-15*k
@@ -393,11 +397,10 @@ for sg,bs,D in((1,(83+4.5)*k,5.6*k),(-1,(72+5.5)*k,5*k)):
         if min(abs(a+w/2-c) for c in ST)>1.0*k or True:shop(W(a+.06,sg*bs),W(a+w-.06,sg*bs),-V*sg,D,PL,two,True);stat['kashi']+=1
         a+=w
     labels.append([*W(68*k,sg*(bs+2*k)),PL+8,'浄念河岸（西河岸）' if sg>0 else '羅生門河岸'])
-    for a in(-19.5*k,111*k):                                 # corner inari
+    for a in(-19.5*k,111*k):                                 # corner inari; names as written on the plan
+        labels.append([*W(a,sg*(bs+D*.62)),PL+5,{(1,0):'榎本稲荷',(1,1):'開運稲荷',(-1,0):'明石稲荷',(-1,1):'九郎助稲荷'}[sg,int(a>0)]])
         x,y=W(a,sg*(bs+1.5));plan.torii(face,x,y,PL,U,2.2,(1.1,1,1));F=Fr(W(a-1.3,sg*(bs+D*.62)),W(a+1.3,sg*(bs+D*.62)),-V*sg)
-        F.flat('stone',-.5,3.1,-2.4,.7,PL+.35,(.6,.6,.58));F.rect('stone',-.5,3.1,.7,PL-.1,PL+.35,(.55,.55,.53))
-        for s in(.1,2.5):F.v('lacquer',s,0,PL+.35,PL+2.4,.16,.16,W3);F.side('timber',s,-2,0,PL+.35,PL+2.4,MD)
-        F.rect('timber',.1,2.5,-2,PL+.3,PL+2.4,MD);F.rect('timber',.1,2.5,-.5,PL+.35,PL+2.1,(.8,.68,.52));lattice(F,.3,2.3,PL+.7,PL+2.0,-.46,DK,.11,.03);F.h('lacquer',0,2.6,.03,PL+2.3,.16,.18,W3);gable(F,'kawara',0,2.6,.2,-2.2,PL+2.45,.6,TC,.5,.4)
+        shrine(F,PL)
         foot.append([F.P(-.3,.3,0)[:2],F.P(2.9,.3,0)[:2],F.P(2.9,-2.3,0)[:2],F.P(-.3,-2.3,0)[:2]]);pine(*W(a+3,sg*(bs+D*.7)),PL,4.5);x,y,_=F.P(-.5,.9,0);lantern(x,y,PL+1.6,.17,.25);F.v('timber',-.5,.9,PL,PL+1.9,.07,.07,DK);lamp(x,y,PL)
         x,y=W(a+2.6,sg*(bs+.8));plan.tube(face,'stone',[(x,y,PL-.1),(x,y,PL+.75)],[.6,.6],(.6,.6,.57),12)
 # ================= Nakanocho: cherry row with low bamboo fence, only planted for the season
@@ -481,6 +484,10 @@ F=Fr(W(-150.5,-27.5),W(-150.5,-23.5),-U);z=hz(-150.5,-25)
 for a in(.2,F.l-.2):F.v('timber',a,0,z-.6,z+3.1,.16,.16,DK)
 F.rect('timber',.1,F.l-.1,0,z+1.1,z+2.7,(.95,.82,.64));gable(Fr(F.P(0,.4,0)[:2],F.P(F.l,.4,0)[:2],F.n),'itabuki',0,F.l,0,-.8,z+3.05,.4,(.7,.68,.64),.2,.2)
 for i in range(3):F.rect('paper',.35+i*1.15,1.3+i*1.15,.02,z+1.4,z+2.5,(.95,.9,.8))
+labels.append([*W(-150.5,-25.5),z+4.5,'高札場'])
+_st=rng.bit_generator.state                              # keep everything built after this exactly as it was
+xs,ys=W(-140.5,-30.6);z=hz(-140.5,-29);plan.torii(face,xs,ys,z,U,2.0,(1.1,1,1));F=Fr(W(-141.8,-27.6),W(-139.2,-27.6),-V);shrine(F,z);foot.append([F.P(-.5,3.3,0)[:2],F.P(3.1,3.3,0)[:2],F.P(3.1,-2.3,0)[:2],F.P(-.5,-2.3,0)[:2]]);labels.append([*W(-140.5,-27.6),z+5,'吉徳稲荷']);rng.bit_generator.state=_st
+labels.append([*W(-136,-38.5),DT+5,'衣紋坂']);labels.append([*W(-29,0),PL+6.5,'待合の辻'])
 labels.append([*W(-158,60),DT+6,'日本堤']);labels.append([*W(-178,-70),4,'山谷堀']);labels.append([*W(200,250),7,'浅草田圃'])
 for b in list(np.arange(-330,-60,23))+list(np.arange(-5,330,23)):   # reed-screen stalls on the bank
     if rng.random()<.3:continue
