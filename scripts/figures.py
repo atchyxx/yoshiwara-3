@@ -47,9 +47,9 @@ def head_fn(o):
     m=o['man'];j,w,n=o['jaw'],o['wide'],o['nose'];nz=0 if m else .0035;ns=1. if m else .86
     def f(p):
         x,y,z=p;ax=np.abs(x);q=(ax,y,z)
-        d=ell(p,(0,-.016,.042),(.0735*w,.092,.076));d=U(d,ell(p,(0,.020,-.026),(.0600*w,.066,.080)),.030);d=U(d,ell(p,(0,.024,-.072),(.0455*j,.050,.038)),.026);d=U(d,ell(p,(0,.0655,-.0955),(.0155*j,.014,.0125)),.020)
-        d=U(d,ell(q,(.042*w,.050,-.022 if m else -.030),(.020,.019,.016 if m else .022)),.020);d=U(d,ell(q,(.027,.0745,.0185),(.024,.0080 if m else .0040,.008)),.016)
-        d=D(d,ell(q,(.0312,.0935,.001),(.0165,.0125,.0095)),.010);d=U(d,ell(q,(.0312,.0665,.0),(.0145,.0145,.0118)),.0035)
+        d=ell(p,(0,-.016,.042),(.0735*w,.092,.076));d=U(d,ell(p,(0,.020,-.026),((.0600 if m else .0575)*w,.066,.080)),.030);d=U(d,ell(p,(0,.024,-.072),((.0455 if m else .0385)*j,.050,.038 if m else .036)),.026);d=U(d,ell(p,(0,.0655,-.0955 if m else -.0965),((.0155 if m else .0125)*j,.014 if m else .0128,.0125 if m else .0115)),.020)
+        d=U(d,ell(q,(.042*w,.050,-.022 if m else -.030),(.020 if m else .017,.019 if m else .0165,.016 if m else .024)),.020 if m else .026);d=U(d,ell(q,(.027,.0745,.0185),(.024,.0080 if m else .0040,.008)),.016)
+        d=D(d,ell(q,(.0312,.0935 if m else .0950,.001),(.0165,.0125,.0095 if m else .0088)),.010 if m else .012);d=U(d,ell(q,(.0312,.0665,.0),(.0145,.0145,.0118)),.0035)
         # lids: a soft roll above the painted eye
         d=U(d,cap(q,(.0195,.0785,.0050),(.0430,.0725,.0052),.0022),.005);d=U(d,cap(q,(.0215,.0772,-.0052),(.0410,.0725,-.0045),.0014),.005)
         d=U(d,cap(p,(0,.0790,.0100),(0,.0935+n,-.0290+nz),.0060*ns,.0080*ns),.010);d=U(d,ell(p,(0,.0965+n,-.0335+nz),(.0092*ns,.0088*ns,.0078*ns)),.006);d=U(d,ell(q,(.0105*ns,.0875+n*.6,-.0372+nz*.7),(.0064*ns,.0082,.0058*ns)),.0045);d=D(d,ell(q,(.0062,.0930+n*.6,-.0425),(.0034,.0050,.0022)),.002)
@@ -72,18 +72,32 @@ def hair_fn(kind,w):
             d=U(d,ell(p,(0,.022,.094),(.046,.050,.032*k)),.014);wing=ell(q,(.076*k,-.012,.030),(.030*k,.062,.046));d=U(d,wing,.012);d=U(d,ell(p,(0,-.105,-.012),(.044,.046,.050)),.020)
             t=ell(p,(0,-.050,.142),(.046*k,.060,.024*k));t=U(t,ell(q,(.034*k,-.072,.140),(.026,.040,.026*k)),.010);d=np.minimum(U(d,cap(p,(0,-.045,.100),(0,-.048,.128),.026,.022),.014),t);return d
         return f
-    return man if kind=='man' else fem(kind=='oiran')
+    def hyogo(p):                                          # yokohyogo: the topknot opened sideways like a butterfly's wings
+        x,y,z=p;ax=np.abs(x);q=(ax,y,z);d=shell(p,.007);face=np.maximum(np.maximum(ax-.060*w,z-.066+5.5*x*x),-(y-.000));d=np.maximum(d,-face);d=np.maximum(d,-(z+.050))
+        d=U(d,ell(p,(0,.024,.098),(.052,.050,.040)),.014);d=U(d,ell(q,(.086,-.012,.030),(.040,.066,.050)),.012);d=U(d,ell(p,(0,-.108,-.012),(.050,.050,.056)),.020)
+        a=ax-.082;b_=z-.172;c_,s_=math.cos(.42),math.sin(.42);e=ell((a*c_+b_*s_,y+.058+.10*ax*ax,-a*s_+b_*c_),(0,0,0),(.098,.030,.052));e=D(e,ell((a*c_+b_*s_-.018,y+.058+.10*ax*ax-.030,-a*s_+b_*c_),(0,0,0),(.056,.020,.022)),.012)
+        return np.minimum(U(d,cap(p,(0,-.050,.100),(0,-.056,.160),.028,.024),.014),e)
+    return man if kind=='man' else hyogo if kind=='oiran' else fem(False)
 def head(F,M_,o):
     """M_: 4x4 placement of the head"""
     c=o['cell'];V,Q=nets(head_fn(o),(-.095,-.125,-.185),(.095,.118,.125),.0030);tr=lambda V:V@M_[:3,:3].T+M_[:3,3];F.add(tr(V),Q,'face',(1,1,1),face_uv(V,Q,c),5200,330)
-    V,Q=nets(hair_fn(o['hair'],o['wide']),(-.150,-.170,-.085),(.150,.085,.200),.0042);g=np.arctan2(V[:,0],V[:,2]-.02)
+    V,Q=nets(hair_fn(o['hair'],o['wide']),(-.150,-.170,-.085) if o['hair']!='oiran' else (-.205,-.175,-.085),(.150,.085,.200) if o['hair']!='oiran' else (.205,.095,.285),.0042);g=np.arctan2(V[:,0],V[:,2]-.02)
     uv=np.stack([np.where(np.abs(V[:,0])>.045,V[:,2],V[:,0])*5,(V[:,1])*2.2],1)[Q];F.add(tr(V),Q,'hair',o.get('hc',(1,1,1)),uv,2400,240)
     b=B();Y=(.80,.62,.30)
     if o['hair']=='woman':b.rod((-.085,-.055,.128),(.085,-.055,.128),.0045,Y);b.slab([(-.030,.018,.122),(.030,.018,.122),(.022,.012,.142),(-.022,.012,.142)],.005,(.46,.20,.08));b.rod((.055,.012,.105),(.105,.018,.128),.003,Y);b.ball(.105,.018,.128,.008,.008,.008,(.66,.12,.10),n=8,k=5)
-    if o['hair']=='oiran':
-        for i in range(5):
-            for s in(-1,1):b.rod((s*.045,.0,.105+i*.006),(s*(.205-.014*i),.026,.075+i*.036),.0042,Y);b.slab([(s*(.200-.014*i),.022,.072+i*.036),(s*(.222-.014*i),.026,.076+i*.038),(s*(.214-.014*i),.028,.092+i*.038),(s*(.192-.014*i),.026,.088+i*.036)],.004,Y)
-        for y in(.030,.010):b.slab([(-.040,y,.126),(.040,y,.126),(.028,y-.008,.158),(-.028,y-.008,.158)],.006,(.52,.24,.08))
+    if o['hair']=='oiran':                                 # two large tortoiseshell combs, a long kogai, pins eight in front and eight behind
+        K1,K2,K3=(.66,.36,.085),(.50,.23,.045),(.80,.50,.16)
+        for y,z,w_,h_ in((.046,.118,.072,.050),(.016,.138,.078,.056)):
+            A=[(-math.cos(t)*w_,y-.25*h_*math.sin(t),z+h_*math.sin(t)) for t in np.linspace(0,math.pi,13)];b.slab(A,.007,K1);b.slab([(x_*.80,y_+.0045,z+(z_-z)*.42) for x_,y_,z_ in A],.003,K2)
+        b.rod((-.215,-.030,.128),(.215,-.030,.128),.0068,K1,n=8)
+        for s in(-1,1):b.slab([(s*.205,-.030,.118),(s*.240,-.030,.116),(s*.240,-.030,.140),(s*.205,-.030,.138)],.009,K3)
+        for i in range(4):
+            for s in(-1,1):
+                for p_,q_ in(((s*.050,.040,.098+i*.006),(s*(.196-.016*i),.088,.070+i*.040)),((s*.060,-.085,.105+i*.008),(s*(.232-.018*i),-.098,.085+i*.046))):
+                    p_,q_=np.array(p_),np.array(q_);t=(q_-p_)/np.linalg.norm(q_-p_);n_=np.cross(t,(0,1,0));n_/=np.linalg.norm(n_);b.rod(p_,q_,.0034,K1,n=6);b.slab([q_-n_*.004,q_+t*.012-n_*.010,q_+t*.030-n_*.008,q_+t*.036,q_+t*.030+n_*.008,q_+t*.012+n_*.010,q_+n_*.004],.005,K3)
+        for a in range(6):                                  # gold cord tied in a chrysanthemum knot behind
+            c0=np.array((0,-.166,.020));C=[c0+np.array((math.cos(a*math.pi/3)*.021+math.cos(t)*.012,-.004,math.sin(a*math.pi/3)*.021+math.sin(t)*.012)) for t in np.linspace(0,2*math.pi,7)];[b.rod(C[k],C[k+1],.0026,(.86,.62,.20)) for k in range(6)]
+        for s in(-1,1):b.rod((s*.006,-.168,.0),(s*.020,-.172,-.085),.0036,(.86,.62,.20))
     if o['hair']=='man':b.rod((0,-.096,.104),(0,-.099,.109),.0150,(.86,.84,.78),n=10)
     if o.get('scarf'):
         V,Q=nets(lambda p:np.maximum(np.maximum(U(ell(p,(0,-.016,.044),(.089,.106,.092)),cap(p,(0,-.01,-.06),(0,-.02,-.10),.074,.070),.03)-.002*np.sin(p[0]*150+p[2]*90),-U(ell(p,(0,.075,-.006),(.060,.075,.072)),ell(p,(0,.05,-.01),(.05,.05,.06)),.01)),-(p[2]+.115)),(-.12,-.15,-.13),(.12,.12,.16),.005);F.add(tr(V),Q,'kimA',(.62,.66,.70),pl_uv(V,Q),1400,160)
@@ -147,7 +161,7 @@ def person(seed,kind,pose='stand',arms=('down','down'),prop=None,col=None,goods=
     P0=prof(K);P=lambda z:P0(z);TR=lambda V:V                                     # canonical space; placed at the end
     short=kind=='worker';zb=.50 if short else .045
     vee=lambda p,g=0.:np.maximum(np.maximum(np.abs(p[0])-(.004+g+.50*np.maximum(p[2]-1.215,0)),1.210-g-p[2]),-(p[1]+.012))
-    b0_=drape(P,r,6,.011 if m else .009,True,zb if pose=='stand' else .72,1.352);body=lambda p:np.maximum(b0_(p),-vee(p));smooth=drape(P,r,0,0.,False,.5,1.40)
+    b0_=drape(P,r,6,.011 if m else .009,True,zb if pose=='stand' else .72,1.352);slit=lambda p,g,t:np.maximum(np.maximum(np.abs(p[0]+.02)-g*ss(t,0.,p[2])-.002,p[2]-t),-p[1]);body=lambda p:np.maximum(np.maximum(b0_(p),-vee(p)),-slit(p,.15,.46) if big else -9.);smooth=drape(P,r,0,0.,False,.5,1.40)
     V,Q=nets(lambda p:np.maximum(np.maximum(smooth(p)+.012,1.10-p[2]),p[2]-1.335),(-.17,-.13,1.08),(.17,.13,1.36),.009);uv=np.zeros((*Q.shape,2));uv[...]=((cell%4+.985)/4,1-(cell//4+.985)/2);F.add(V,Q,'face',(1,1,1),uv,300,30)
     if pose=='floor':
         ph=r.uniform(0,6,3);q=body;body=lambda p:U(q(p),np.maximum(U(ell(p,(0,.135,.665),(.205,.265,.105)),ell(p,(0,-.10,.660),(.185,.150,.100)),.05)-.006*np.sin(p[0]*36+p[1]*20+ph[0])*np.sin(p[1]*13+ph[1])-.004*np.sin(p[1]*44+ph[2]),.567-p[2]),.075)
@@ -156,7 +170,7 @@ def person(seed,kind,pose='stand',arms=('down','down'),prop=None,col=None,goods=
         q2=body;body=lambda p:np.maximum(q2(p),np.maximum(.375-p[2],-9))
     lo=(-.29,-.29,.0) if not big else (-.33,-.33,0);hi=(.29,.29 if pose=='stand' else .50,1.40);V,Q=nets(body,lo,hi,.0095);F.add(V,Q,pat,c,cyl_uv(V,Q),5200,300)
     if fem and pose=='stand':                                                                                                      # red under-robe showing at the hem
-        q=drape(P,r,6,.009,False,.030,.16);V,Q=nets(lambda p:q(p)+.013,(-.27,-.27,.0),(.27,.27,.19),.009);F.add(V,Q,'kimA',(.52,.10,.09),cyl_uv(V,Q),900,60)
+        q=drape(P,r,6,.009,False,.030,.16);V,Q=nets((lambda p:q(p)+.013) if not big else (lambda p:np.maximum(drape(P,np.random.default_rng(5),5,.009,False,.035,.56)(p)+.015,-slit(p,.085,.22))),(-.27,-.27,.0),(.27,.27,.19 if not big else .60),.009);F.add(V,Q,'kimA',(.52,.10,.09),cyl_uv(V,Q),900,60)
     if short:
         for s in(-1,1):
             F.code=(0.,2. if s>0 else 4.);fn=lambda p,s=s:U(cap(p,(s*.075,.0,.60),(s*.082,.018,.44),.068,.053),U(cap(p,(s*.082,.018,.44),(s*.083,-.022,.30),.049,.052),cap(p,(s*.083,-.018,.28),(s*.083,-.018,.07),.048,.031),.03),.03);V,Q=nets(fn,(s*.08-.1,-.12,.02),(s*.08+.1,.12,.62),.009);uv=np.zeros((*Q.shape,2));uv[...]=((cell%4+.985)/4,1-(cell//4+.985)/2);F.add(V,Q,'face',(.93,.88,.86),uv,700,60)
@@ -200,23 +214,34 @@ def person(seed,kind,pose='stand',arms=('down','down'),prop=None,col=None,goods=
         for s,e,w in sl:F.code=arms_[s];fn,l_,h_=sleeve(r,(s*.121*W,-.014,1.254),e*(1.03,1,1),w,.29,.058);V,Q=nets(fn,l_,h_,.0095);F.add(V,Q,'kimA',hc,pl_uv(V,Q),1900,110)
         F.code=(0.,0.);b=B();yc=.150;[b.rod(u_,v_,.0038,(.62,.60,.54),n=6) for u_,v_ in(((-.050,yc-.008,1.115),(0,yc+.006,1.085)),((.050,yc-.008,1.115),(0,yc+.006,1.085)),((0,yc+.006,1.085),(-.008,yc+.008,1.02)),((0,yc+.006,1.085),(.010,yc+.008,1.015)))];F.solid(b.f)
     if big:
-        rb=np.array((.42,.045,.05));Ph=prof([(.0,.43,.37,-.12),(.12,.40,.33,-.10),(.5,.28,.23,-.045),(.97,.215,.170,-.012),(1.10,.205,.150,-.010),(1.20,.200,.130,-.016),(1.27,.180,.110,-.022),(1.32,.13,.09,-.03),(1.36,.10,.08,-.035)]);q=drape(Ph,r,6,.018,False,.0,1.33,(1.0,1.15));g=lambda p:np.maximum(q(p),-np.maximum(np.abs(p[0])-(.075+.13*ss(1.2,.2,p[2])),-p[1]-.0))
-        V,Q=nets(g,(-.50,-.55,-.02),(.50,.32,1.38),.0125);F.add(V,Q,'kimF',rb,cyl_uv(V,Q,r=.26),5200,320);q=lambda p:ell((p[0],p[1],p[2]),(0,-.12,.03),(.46,.40,.055))-0;V,Q=nets(lambda p:np.maximum(q(p),ell(p,(0,.10,.03),(.24,.34,.2))*-1),(-.50,-.56,-.03),(.50,.32,.11),.013);F.add(V,Q,'kimA',(.10,.08,.15),pl_uv(V,Q),1200,110)
-        q=lambda p:U(rbox(p,(0,.205,1.045),(.185,.070,.120),.045)-.005*np.sin(p[0]*34+p[2]*20),rbox(p,(0,.225,.790),(.150,.030,.190),.022)-.004*np.sin(p[0]*40),.03);V,Q=nets(q,(-.21,.10,.57),(.21,.31,1.20),.010);F.add(V,Q,'kimE',(.66,.49,.20),np.stack([V[:,0][Q]*3.3,V[:,2][Q]*3.3],2),2000,130)
+        Ph=prof([(-.19,.475,.475,-.225),(-.10,.460,.435,-.19),(.02,.430,.385,-.14),(.12,.40,.34,-.11),(.5,.28,.23,-.045),(.97,.215,.170,-.012),(1.10,.205,.150,-.010),(1.20,.200,.130,-.016),(1.27,.180,.110,-.022),(1.32,.13,.09,-.03),(1.36,.10,.08,-.035)]);q=drape(Ph,r,6,.018,False,.0,1.33,(1.0,1.15));g=lambda p:np.maximum(q(p),-np.maximum(np.abs(p[0])-(.075+.13*ss(1.2,.2,p[2])+.10*ss(.35,-.1,p[2])),-p[1]-.0))
+        zh=lambda p,i:-.135-.014*i+.17*ss(-.10,.26,p[1])            # the hem trails behind and is lifted in front
+        op=lambda p,i:np.maximum(np.abs(p[0])-(.075-.012*i+.13*ss(1.2,.2,p[2])+.10*ss(.35,-.1,p[2])),-p[1])
+        V,Q=nets(lambda p:np.maximum(g(p),zh(p,0)-p[2]),(-.53,-.74,-.19),(.53,.32,1.38),.0125);F.add(V,Q,'kimG',(1,1,1),cyl_uv(V,Q,r=.26,s=2.2),6200,340)
+        for i,cl in enumerate(((.10,.17,.16),(.62,.50,.28),(.50,.055,.06))):                                 # rolled, padded hems and front edges, one robe under the other
+            def lay(p,i=i):
+                d=q(p)+.004+.020*i;e=np.maximum(np.abs(d)-.0125,np.minimum(np.abs(op(p,i+.5))-.020,np.abs(p[2]-zh(p,i+1))-.026));e=np.maximum(e,-op(p,i+1.6));return np.maximum(np.maximum(e,zh(p,i+2.4)-p[2]),p[2]-1.16)
+            V,Q=nets(lay,(-.53,-.74,-.20),(.53,.32,1.20),.0105);F.add(V,Q,'kimA',cl,pl_uv(V,Q),2200,120)
+        q=None
+        q=lambda p:np.minimum(U(rbox(p,(0,.200,1.060),(.190-.25*np.abs(p[2]-1.06),.068,.105),.045)-.005*np.sin(p[0]*34+p[2]*20),rbox(p,(0,.232+.05*(.95-p[2]),.700),(.165+.05*(.9-p[2]),.020,.300),.016)-.005*np.sin(p[0]*26+p[2]*5),.03),rbox(p,(.035,.262+.05*(.95-p[2]),.800),(.120,.014,.190),.012)-.003*np.sin(p[0]*33));V,Q=nets(q,(-.24,.10,.36),(.24,.34,1.20),.0095);F.add(V,Q,'kimH',(1,1,1),np.stack([V[:,0][Q]*2.6,V[:,2][Q]*2.6],2),3200,170)
     # feet
     if pose!='floor':
         fz=0 if pose=='stand' else .355;fy=0 if pose=='stand' else .355
         for s in(-1,1):
-            F.code=(0.,2. if s>0 else 4.);x=s*.072;a=s*.14;fn=lambda p:D(U(cap(p,(x,fy-.055,fz+.062),(x+a*.10,fy+.100,fz+.046),.034,.026),cap(p,(x,fy-.045,fz+.075),(x,fy-.05,fz+.15),.032,.036),.03),rbox(p,(x-s*.012,fy+.125,fz+.045),(.0025,.03,.04),.002),.004);V,Q=nets(lambda p:np.maximum(fn(p),fz+.026-p[2]),(x-.07,fy-.13,fz),(x+.07,fy+.17,fz+.17),.007)
-            if short:uv=np.zeros((*Q.shape,2));uv[...]=((cell%4+.985)/4,1-(cell//4+.985)/2);F.add(V,Q,'face',(.90,.85,.82),uv,420,40)
+            F.code=(0.,2. if s>0 else 4.);x=s*.072;a=s*.14;fn=lambda p:D(U(cap(p,(x,fy-.055,fz+.062),(x+a*.10,fy+.100,fz+.046),.034,.026),cap(p,(x,fy-.045,fz+.075),(x,fy-.05,fz+.15),.032,.036),.03),rbox(p,(x-s*.012,fy+.125,fz+.045),(.0025,.03,.04),.002),.004)
+            if big:sole=fn;fn=lambda p:U(sole(p),np.minimum.reduce([cap(p,(x+s*(-.022+.0115*i),.088-.006*i,.043),(x+s*(-.025+.0125*i),.122-.0075*i,.040),.0098-.0010*i,.0088-.0009*i) for i in range(5)]),.004)
+            V,Q=nets(lambda p:np.maximum(fn(p),fz+.026-p[2]),(x-.07,fy-.13,fz),(x+.07,fy+.17,fz+.17),.007 if not big else .0045)
+            if short or big:uv=np.zeros((*Q.shape,2));uv[...]=((cell%4+.985)/4,1-(cell//4+.985)/2);F.add(V,Q,'face',(.90,.85,.82) if short else (.96,.92,.90),uv,420 if short else 1500,40)
             else:F.add(V,Q,'kimA',(.93,.91,.86) if fem or kind=='samurai' else (.16,.18,.24),pl_uv(V,Q),420,40)
-            b=B();wc=(.44,.31,.20);th=[(x+(.047+.004*math.sin(t))*math.cos(t),fy+.020+.130*math.sin(t),fz+.018) for t in np.linspace(0,2*math.pi,15)[:-1]];b.slab(th,.020 if not tall else .03,wc if not tall else (.03,.025,.025));b.rod((x,fy+.095,fz+.03),(x-.034,fy+.02,fz+.055),.006,(.30,.06,.05) if fem else (.08,.07,.07));b.rod((x,fy+.095,fz+.03),(x+.034,fy+.02,fz+.055),.006,(.30,.06,.05) if fem else (.08,.07,.07))
-            if tall:[b.slab([(x-.045,fy+y,-tall),(x+.045,fy+y,-tall),(x+.040,fy+y,.012),(x-.040,fy+y,.012)],.022,(.03,.025,.025)) for y in(-.05,.075)]
+            b=B();wc=(.44,.31,.20);th=[(x+(.047+.004*math.sin(t))*math.cos(t)*(1.12 if tall else 1),fy+.020+.130*math.sin(t),fz+.018) for t in np.linspace(0,2*math.pi,15)[:-1]];b.slab(th,.020 if not tall else .03,wc if not tall else (.03,.025,.025));b.rod((x,fy+.095,fz+.03),(x-.034,fy+.02,fz+.055),.006,(.30,.06,.05) if fem else (.08,.07,.07));b.rod((x,fy+.095,fz+.03),(x+.034,fy+.02,fz+.055),.006,(.30,.06,.05) if fem else (.08,.07,.07))
+            if tall:[b.slab([(x-.045,fy+y,-tall),(x+.045,fy+y,-tall),(x+.040,fy+y,.012),(x-.040,fy+y,.012)],.022,(.03,.025,.025)) for y in((-.070,.022,.110) if tall>.05 else (-.05,.075))]
             F.solid(b.f)
     F.code=(0.,0.)
     # head: slight turn and tilt
     yw,pt,rl=r.uniform(-.28,.28),r.uniform(-.10,.02)-(.05 if pose!='stand' else 0),r.uniform(-.06,.06)
     if prop in('yoke','umbrella'):yw*=.4
+    if big:yw*=.25;rl*=.3
+    if fem:pt=min(pt,-.015)*.6
     cy,sy,cp,sp,cr,sr=math.cos(yw),math.sin(yw),math.cos(pt),math.sin(pt),math.cos(rl),math.sin(rl);A=np.array([[cy,-sy,0],[sy,cy,0],[0,0,1]])@np.array([[1,0,0],[0,cp,-sp],[0,sp,cp]])@np.array([[cr,0,sr],[0,1,0],[-sr,0,cr]]);T=np.eye(4);T[:3,:3]=A;T[:3,3]=np.array((0,-.030,1.345))+A@np.array((0,.034,.125))
     neck=lambda V:np.stack([np.zeros(len(V)),ss(1.335,1.385,V[:,2])],1).astype(F4)
     F.code=neck;n0=len(F.raw);head(F,T,dict(man=m,jaw=r.uniform(.94,1.14) if m else r.uniform(.84,.94),wide=r.uniform(.96,1.04)*(1 if m else .96),nose=r.uniform(-.003,.004) if m else r.uniform(-.005,-.001),cell=cell,hair='man' if m else 'oiran' if big else 'woman',scarf=prop=='scarf',hc=(1,1,1) if cell!=1 else (3.2,3.2,3.2)))
@@ -233,11 +258,28 @@ def person(seed,kind,pose='stand',arms=('down','down'),prop=None,col=None,goods=
         for x,y in((-.10,.42),(.10,.46),(.0,.37)):b.loft([(1.032,.026,.026,x,y,(.80,.78,.72)),(1.075,.036,.036,x,y,(.86,.84,.78))],n=14)
     if prop=='lantern':b.rod((.152,.285,1.055),(.175,.66,1.20),.009,(.10,.07,.05),n=8);pp.lamp(b,.175,.66,.985,.105,.165)
     if prop=='pole':b.rod((.150,.290,.72),(.150,.325,2.20),.012,(.10,.07,.05),n=8);pp.lamp(b,.150,.325,2.0,.165,.26)
-    if prop=='umbrella':
-        b.rod((.0,.29,.95),(.0,1.0,2.50),.013,(.17,.09,.05),n=8);cy_,cz,n=1.0,2.40,36;R1=lambda a,h:[(a*math.cos(i*2*math.pi/n),cy_+a*math.sin(i*2*math.pi/n),h) for i in range(n)];rr=[(.98,cz-.15),(.74,cz-.02),(.42,cz+.10),(.06,cz+.19)];cc=[(.36,.05,.045),(.60,.55,.45),(.36,.05,.045)]
+    def crest(C,u_,v_,r_,col):                              # an invented house's crest: three discs in a ring
+        C,u_,v_=map(lambda q:np.array(q,float),(C,u_,v_));P=lambda a,l,c=(0,0):tuple(C+u_*(c[0]+math.cos(a)*l)*r_+v_*(c[1]+math.sin(a)*l)*r_)
+        for i in range(16):a0,a1=i*math.pi/8,(i+1)*math.pi/8;b.add('folk',[P(a0,1),P(a1,1),P(a1,.84),P(a0,.84)],col)
+        for c in((0,.36),(-.34,-.22),(.34,-.22)):b.add('folk',[P(i*math.pi/5,.28,c) for i in range(10)],col)
+    if prop=='box':                                         # large box lantern with the crest, carried low in front
+        x0,y0,R0=.150,.500,.150;INK=(.035,.030,.032);b.rod((.150,.225,1.075),(.150,.520,1.085),.012,INK,n=8);[b.rod((x0+a,y0,.935),(x0,y0,1.083),.005,INK) for a in(-.10,.10)]
+        b.loft([(z_,R0,R0,x0,y0,(1,.95,.88)) for z_ in(.415,.53,.65,.77,.885)],'lantern',28)
+        for z_,h_ in((.380,.045),(.880,.055)):b.loft([(z_,R0*1.05,R0*1.05,x0,y0,INK),(z_+h_,R0*1.05,R0*1.05,x0,y0,INK)],n=28)
+        for k_ in range(4):
+            t=k_*math.pi/2+math.pi/2;c_,s_=math.cos(t),math.sin(t)
+            def W_(a,z_):return (x0+R0*1.045*math.cos(t+a/R0),y0+R0*1.045*math.sin(t+a/R0),z_)
+            for i in range(20):a0,a1=i*math.pi/10,(i+1)*math.pi/10;b.add('folk',[W_(math.cos(a)*l*.105,.65+math.sin(a)*l*.105) for a,l in((a0,1),(a1,1),(a1,.85),(a0,.85))],INK)
+            for cx_,cz_ in((0,.36),(-.34,-.22),(.34,-.22)):b.add('folk',[W_((cx_+math.cos(i*math.pi/6)*.28)*.105,.65+(cz_+math.sin(i*math.pi/6)*.28)*.105) for i in range(12)],INK)
+    if prop=='umbrella':                                    # shaft of nine shaku, black lacquer bound with rattan; held so that its canopy is over the one in front
+        e_=np.array((.13,.185,.60));o_=np.array((.0,.325,1.16));A_,Z_=o_-e_*1.0,o_+e_*3.28;b.rod(A_,Z_,.0145,(.035,.028,.028),n=9)
+        for k_ in np.arange(1.35,2.9,.16):b.rod(o_+e_*(k_-1),o_+e_*(k_-.94),.0165,(.52,.36,.16),n=9)
+        cx_,cy_,cz,n=float(Z_[0])-.01,float(Z_[1])-.02,2.98,36;R1=lambda a,h:[(cx_+a*math.cos(i*2*math.pi/n),cy_+a*math.sin(i*2*math.pi/n),h) for i in range(n)];rr=[(.98,cz-.15),(.74,cz-.02),(.42,cz+.10),(.06,cz+.19)];cc=[(.36,.05,.045),(.60,.55,.45),(.36,.05,.045)]
         for j in range(3):
             q,q2=R1(*rr[j]),R1(*rr[j+1])
             for i in range(n):k=(i+1)%n;z=1 if i%2 else .90;b.add('folk',[q[i],q[k],q2[k],q2[i]],tuple(v*z for v in cc[j]))
+        for i in range(8):
+            t=(i+.5)*math.pi/4;ra=np.array((math.cos(t),math.sin(t),0));v_=np.array((-ra[0]*.24,-ra[1]*.24,.13));v_/=np.linalg.norm(v_);u_=np.array((-ra[1],ra[0],0));nn=np.array((ra[0]*.13,ra[1]*.13,.24));nn/=np.linalg.norm(nn);c_=np.array((cx_,cy_,0))+ra*.853+np.array((0,0,cz-.083));[crest(c_+nn*g_,u_,v_,.092,(.88,.82,.70)) for g_ in(.012,-.012)]
     if prop=='yoke':
         b.rod((.128,-.88,1.375),(.128,.0,1.352),.017,(.50,.38,.22),n=9);b.rod((.128,.0,1.352),(.128,.88,1.375),.017,(.50,.38,.22),n=9)
         for y in(-.80,.80):
@@ -268,8 +310,8 @@ D_,FO=('down','down'),('fold','fold');H1,H2,H3=(.13,.135,.15),(.20,.17,.13),(.15
 CAST=[('m','man',dict(haori=H1,arms=D_)),('m','man',dict(prop='scarf',arms=('chest','down'))),('m','samurai',dict(arms=D_)),('m','samurai',dict(prop='hat',haori=(.12,.12,.13),arms=D_)),('m','man',dict(prop='hat',arms=('down','chest'))),('m','man',dict(prop='bundle',arms=('chest','chest'))),
  ('yoke','worker',dict(prop='yoke',arms=('shoulder','down'))),('yoke','worker',dict(prop='yoke',goods=(.62,.64,.66),arms=('shoulder','down'))),('w','woman',dict(arms=FO)),('maid','woman',dict(prop='tray',arms=('carry','carry'))),('lamp','man',dict(prop='lantern',arms=('pole','down'))),('m','man',dict(arms=('down','chest'))),('w','woman',dict(prop='bundle',arms=('chest','chest'))),('m','worker',dict(arms=D_)),
  ('m','man',dict(haori=H2,arms=('chest','down'))),('m','man',dict(haori=H3,arms=D_)),('m','man',dict(arms=D_)),('w','woman',dict(arms=('down','fold'))),('w','woman',dict(arms=FO)),('m','man',dict(haori=(.24,.23,.21),arms=D_)),
- ('pro','man',dict(prop='pole',arms=('pole','down'),col=(.12,.125,.14))),('pro','shinzo',dict(col=(.44,.10,.13),arms=FO,pat='kimF')),('pro','oiran',dict(tall=.17,arms=('fold','fold'),col=(.62,.56,.46),pat='kimE')),('pro','man',dict(prop='umbrella',arms=('umb','umb'),col=(.12,.125,.14))),('pro','shinzo',dict(col=(.13,.24,.25),arms=FO,pat='kimF')),('pro','woman',dict(col=(.11,.105,.13),arms=FO)),
- *[('sit','shinzo',dict(pose='floor',arms=('lap','lap'),col=c_)) for c_ in(KW[0],KW[1],KW[2],KW[4],KW[7])],('bench','man',dict(pose='bench',arms=('lap','lap'))),('bench','man',dict(pose='bench',arms=('lap','chest'),haori=None)),('benchw','woman',dict(pose='bench',arms=('lap','lap'))),('keep','man',dict(pose='floor',arms=('lap','lap'))),('keep','man',dict(pose='floor',arms=('lap','chest')))]
+ ('pro','man',dict(prop='box',arms=('pole','down'),col=(.12,.125,.14))),('pro','shinzo',dict(col=(.44,.10,.13),arms=FO,pat='kimF',tall=.09,cell=6)),('pro','oiran',dict(tall=.17,arms=('fold','fold'),col=(.74,.70,.62),pat='kimE',cell=7)),('pro','man',dict(prop='umbrella',arms=('umb','umb'),col=(.12,.125,.14))),('pro','shinzo',dict(col=(.44,.10,.13),arms=FO,pat='kimF',tall=.09,cell=6)),('pro','woman',dict(col=(.20,.15,.24),arms=FO,pat='kimD')),
+ *[('sit','shinzo',dict(pose='floor',arms=('lap','lap'),col=c_)) for c_ in(KW[0],KW[1],KW[2],KW[4],KW[7])],('bench','man',dict(pose='bench',arms=('lap','lap'))),('bench','man',dict(pose='bench',arms=('lap','chest'),haori=None)),('benchw','woman',dict(pose='bench',arms=('lap','lap'))),('keep','man',dict(pose='floor',arms=('lap','lap'))),('keep','man',dict(pose='floor',arms=('lap','chest'))),('pro','woman',dict(col=(.13,.12,.115),arms=FO,pat='kimB'))]
 if __name__=='__main__':
     i,n=map(int,sys.argv[sys.argv.index('--')+1].split('/'));only=sys.argv[sys.argv.index('--')+2:]
     for j,(t,k,o) in enumerate(CAST):

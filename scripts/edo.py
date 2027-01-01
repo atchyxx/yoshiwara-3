@@ -198,7 +198,7 @@ def girou(p,q,n,D,z,kind):
             pine(x,y,z,ph_)
             if q>.82 and cw>4:plan.tube(face,'stone',[(x-1.4,y,z),(x-1.4,y,z+.15),(x-1.4,y,z+.9),(x-1.4,y,z+1.0),(x-1.4,y,z+1.35),(x-1.4,y,z+1.4),(x-1.4,y,z+1.75)],[.3,.12,.11,.26,.2,.42,.05],(.62,.62,.58),8)
         shrub.append((x+1.2,y+.6,z+.35,.5));F.flat('soil',0,l,b1+rw,b0,z+.03,(.9,.9,.85),.4)
-shrub=[];HARI=[];crowd=[];SC=(.46,.44,.42)
+shrub=[];HARI=[];UP=[];crowd=[];SC=(.46,.44,.42)
 def head_of(n):return math.atan2(-n[0],n[1])
 def stand(F,a,o,z,kind,turn=0.):x,y,_=F.P(a,o,0);crowd.append([kind,x,y,z,head_of(F.n)+turn])
 def put(f,F,a,o,z,flip=1):                               # place a people.B solid: its y looks out to the street
@@ -268,7 +268,7 @@ def chaya(p,q,n,D,z,small=False,mt=None):
     noren(F,.12,l-.12,.06,zt+.0,.42,CL[rng.integers(5)],max(4,round(l/.7)))
     n_=max(3,round(l/1.15))
     for i in range(n_):x,y,_=F.P(l*(i+.5)/n_,.80,0);lantern(x,y,zt-.24)
-    rc=hue(rc,.05);pent(F,0,l,z+h1-.05,1.05,mt,rc);upper(F,0,l,z+h1+.12,top,wd,dk);upstairs(F,l,z+h1+.12);om,zr=gable(F,mt,0,l,0,-D,top,.42 if mt=='kawara' else .30,rc,.8)
+    rc=hue(rc,.05);pent(F,0,l,z+h1-.05,1.05,mt,rc);upper(F,0,l,z+h1+.12,top,wd,dk);upstairs(F,l,z+h1+.12);small or UP.append((F,l,z+h1+.22));om,zr=gable(F,mt,0,l,0,-D,top,.42 if mt=='kawara' else .30,rc,.8)
     for i in range(int(r2.integers(0,3))):stand(F,l*(.2+.3*i+r2.uniform(0,.12)),-.42,z+.01,'bench' if r2.random()<.75 else 'benchw',r2.uniform(-.3,.3))
     if r2.random()<.6:stand(F,l*r2.uniform(.55,.85),.45,z+.05,'maid' if r2.random()<.5 else 'w',r2.uniform(-.7,.7))
     if r2.random()<.5:stand(F,l*r2.uniform(.25,.75),-1.9,fz,'keep',r2.uniform(-.4,.4))
@@ -520,7 +520,7 @@ def loop(P,v,n,z=None,kinds='mmmmmmmwwly'):
     LOOPS.append(dict(q=Q,L=LL,v=v,w=[[kinds[r2.integers(len(kinds))],float(x)] for x in s]));return Q
 def side_of(o):T=np.gradient(RD,axis=0);T/=np.hypot(*T.T)[:,None];return RD+np.stack([-T[:,1],T[:,0]],1)*o
 i0=int(np.searchsorted(RS,RS[-1]-9))
-loop([(-20.6*k,2.25),(109.9*k+1,2.25),(109.9*k+1,-2.25),(-20.6*k,-2.25)],.36,0);PROC=0
+loop([(0.,2.25),(90*k,2.25),(90*k,-2.25),(0.,-2.25)],.24,0);PROC=0
 up_,dn_=side_of(1.5)[:i0],side_of(-1.5)[:i0];up_,dn_=(up_,dn_) if up_[0,1]>0 else (dn_,up_)
 loop(list(up_[::-1])+[(-41.5,1.7),(-36.5,3.25),(110.9*k,3.25),(110.9*k,-3.25),(-36.5,-3.25),(-41.5,-1.7)]+list(dn_),1.12,92)
 loop([(-20.3*k,-4.05),(111.6*k,-4.05),(111.6*k,4.05),(-20.3*k,4.05)],1.02,46,kinds='mmmmwwwt')
@@ -600,6 +600,20 @@ HG=(700,700);ha,hb=np.meshgrid(np.linspace(E[0],E[1],HG[0]),np.linspace(E[3],E[2
 I=np.linalg.inv(np.stack([U,V],1));off=-I@plan.O;m=[I[0,0]/(E[1]-E[0]),I[0,1]/(E[1]-E[0]),(off[0]-E[0])/(E[1]-E[0]),-I[1,0]/(E[3]-E[2]),-I[1,1]/(E[3]-E[2]),(E[3]-off[1])/(E[3]-E[2])]
 eye=lambda a,b,h:[*W(a,b),h]
 # ---------- crowd: which figure, where; walkers follow closed loops
+r3=np.random.default_rng(77);looks=[]                  # onlookers of the procession along both sides of Nakanocho, out of the way of the walkers
+for sg in(-1,1):
+    a=-19.*k
+    while a<109*k:
+        a+=r3.choice((.62,.70,.8,2.2,3.6),p=(.27,.25,.2,.18,.10));b_=sg*(4.72+r3.uniform(0,.30));x,y=W(a,b_);c_=((x-E[0])/(E[1]-E[0])*S_,(E[3]-y)/(E[3]-E[2])*S_);q_=max(1,int(.24/(E[1]-E[0])*S_)+1)
+        if mask[int(c_[1])-q_:int(c_[1])+q_+1,int(c_[0])-q_:int(c_[0])+q_+1].any() or any(math.hypot(c[1]-x,c[2]-y)<.75 for c in crowd):continue
+        looks.append(['m' if r3.random()<.70 else 'w',x,y,PL,head_of(V*-sg)+r3.uniform(-.35,.35)])
+for F,l,z in UP:                                        # guests upstairs in the teahouses look down on it, as in Hiroshige's print
+    if r3.random()<.72:
+        a=r3.uniform(.6,1.6)
+        for _ in range(int(r3.integers(1,5))):
+            x,y,_z=F.P(a,.36,0)
+            if a<l-.5 and not any(math.hypot(c[1]-x,c[2]-y)<.7 and abs(c[3]-z)<1 for c in crowd):looks.append(['m' if r3.random()<.72 else 'w',x,y,z,head_of(F.n)+r3.uniform(-.3,.3),3])
+            a+=r3.uniform(.62,1.3)
 bad=0
 for G_ in LOOPS:
     for a,b in G_['q']:bad+=bool(mask[int((E[3]-b)/(E[3]-E[2])*S_),int((a-E[0])/(E[1]-E[0])*S_)])
@@ -609,14 +623,16 @@ for i,t in enumerate(TP):by.setdefault(t,[]).append(i)
 KM_=dict(m='m',w='w',l='lamp',y='yoke',t='maid',keepup='m');pick=lambda kd:int(r2.choice(by[KM_.get(kd,kd)]))
 hx,hy=HARI[0][:2];crowd=[c for c in crowd if c[0]=='sit' or math.hypot(c[1]-hx,c[2]-hy)>4.6]
 st=[[pick(c[0]),*[round(float(x),2) for x in c[1:]],1 if c[0]=='sit' else 0] for c in crowd];lps=[]
+LK=[i for i in by['m'] if CAST[i][1]!='worker' and CAST[i][2].get('prop')!='hat'];st+=[[int(r3.choice(LK if c[0]=='m' else by['w'])),*[round(float(x),2) for x in c[1:5]],c[5] if len(c)>5 else 2] for c in looks]
 for j,G_ in enumerate(LOOPS):
     Q=G_['q'];zz=height(Q[:,0],Q[:,1]);wq=np.array([W(*p) for p in Q]);w_=[[pick(kd),round(x,2)] for kd,x in G_['w']]
-    if j==PROC:s0=66.;p0=by['pro'];w_=[[p0[0],s0+3.4],[p0[1],s0+1.8],[p0[2],s0],[p0[3],s0-1.02],[p0[4],s0-2.9],[p0[5],s0-4.3]]
+    if j==PROC:s0=50.;p0=by['pro'];w_=[[p0[0],s0+4.3,0],[p0[1],s0+2.3,.33],[p0[4],s0+2.3,-.33],[p0[2],s0,0],[p0[3],s0-.92,-.42],[p0[6],s0-2.5,0],[p0[5],s0-3.9,.12],*[[int(r3.choice(LK)),round(s0-6.4-i*1.05-r3.uniform(0,.3),2),(-.38,.34)[i%2]] for i in range(6)]]       # after the print of 1811: box lantern, two shinzo abreast, courtesan, umbrella, yarite, banto shinzo; last figure = metres to the right
     lps.append(dict(p=[[round(float(x),2),round(float(y),2),round(float(z),2)] for (x,y),z in zip(wq,zz)],v=G_['v'],w=w_,pro=int(j==PROC)))
 def along(G_,s):
     P=np.array(G_['p']);D_=np.hypot(*(np.roll(P,-1,0)-P)[:,:2].T);c=np.r_[0,np.cumsum(D_)];s%=c[-1];i=int(np.searchsorted(c,s,'right')-1);i=min(i,len(P)-1);f=(s-c[i])/max(D_[i],1e-6);q=P[(i+1)%len(P)];d=P[(i+3)%len(P)]-P[i-1];return (*(P[i]+(q-P[i])*f),math.atan2(-d[0],d[1]))
 META=[[round(float(x),4) for x in np.load(os.path.dirname(os.path.abspath(__file__))+f'/../data/figures/{i:02d}.npz')['meta']] for i in range(len(TP))]
-posed=[c[:5] for c in st]+[[t,*along(G_,x),(x*1.7)%1,.55 if G_['pro'] else .84 if META[t][4] else 1.0] for G_ in lps for t,x in G_['w']]
+def beside(p,o):return (p[0]+math.cos(p[3])*o,p[1]+math.sin(p[3])*o,p[2],p[3])
+posed=[c[:5] for c in st]+[[t,*beside(along(G_,x),o[0] if o else 0),(x*1.7)%1,.55 if G_['pro'] else .84 if META[t][4] else 1.0] for G_ in lps for t,x,*o in G_['w']]
 print('people',len(st),'standing/seated',sum(len(G_['w']) for G_ in lps),'walking, blocked path points',bad)
 json.dump(dict(people=dict(tp=[[t,*m_] for t,m_ in zip(TP,META)],st=st,loops=lps),fronts=fronts,lamps=lamps,stats=stat,h=list(HG),m=[float(x) for x in m],labels=labels,hari=HARI,frame=dict(O=plan.O.tolist(),U=U.tolist(),V=V.tolist(),ken=k),ext=[E[1]-E[0],E[3]-E[2]]),open(A+'/edo.json','w'),ensure_ascii=False)
 print('fronts',len(fronts),'lamps',len(lamps),round(time.time()-t0,1),'s')

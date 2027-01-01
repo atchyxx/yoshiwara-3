@@ -84,7 +84,7 @@ def export(M,name,crowd=()):      # 'pNN@material' keys are figures at the origi
     def walking(t,ph,st):                                # close-up figure frozen in one of six phases of its stride
         k=(t,int(ph*6)%6)
         if k not in PM:
-            z=np.load(f'{H}/../data/figures/{t:02d}.npz');sc_,dz,dr,dl,fem=z['meta'];p=pose.walk(k[1]/6+.04,st,(dr,dl),fem>.5);PM[k]=[]
+            z=np.load(f'{H}/../data/figures/{t:02d}.npz');sc_,dz,dr,dl,fem=z['meta'];p=pose.walk(k[1]/6+.04,st,(dr,dl),fem>.5);p=pose.hachi(p,k[1]/6+.04) if dz>.12 else p;PM[k]=[]
             for key in z.files:
                 if key.startswith('0@') and key.endswith('@v'):m=key.split('@')[1];g=lambda s:z[f'0@{m}@{s}'];ob=figmesh('crowdw',m,pose.bend(g('v'),g('r'),p,sc_,min(dz,0)).astype(np.float32),g('t'),g('u'),g('c'));PM[k].append(ob.data);bpy.data.objects.remove(ob)
         return PM[k]

@@ -22,7 +22,7 @@ for m in bpy.data.materials:
 import json
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import plan
 EJ=json.load(open(R+'/../web/assets/edo.json'));at=lambda a,b,z:(*plan.W(a,b),z)
-V={'aerial':(at(-235,-190,165),at(62,8,0),34),'block':(at(-60,60,85),at(70,-6,0),30),'naka':(at(-33,-3.7,4.35),at(10,-2.3,5.2),24),'gate':(at(-61,-9.3,4.6),at(-43,.6,5.1),24),'street':(at(1.2,26,4.35),at(-3.0,42,4.7),22),'willow':(at(-158,-60,6.65),at(-146,-44,6.4),26),'ageya':(at(88,30,4.35),at(83,48,4.1),24),'dochu':(at(35.5,3.7,4.3),at(25,2.3,4.2),30),'hari':(tuple(EJ['hari'][0][:2])+(4.3,),tuple(EJ['hari'][0][3:]),24)}
+V={'aerial':(at(-235,-190,165),at(62,8,0),34),'block':(at(-60,60,85),at(70,-6,0),30),'naka':(at(-33,-3.7,4.35),at(10,-2.3,5.2),24),'gate':(at(-61,-9.3,4.6),at(-43,.6,5.1),24),'street':(at(1.2,26,4.35),at(-3.0,42,4.7),22),'willow':(at(-158,-60,6.65),at(-146,-44,6.4),26),'ageya':(at(88,30,4.35),at(83,48,4.1),24),'dochu':(at(56.6,4.4,4.35),at(50.6,2.5,4.15),27),'hari':(tuple(EJ['hari'][0][:2])+(4.3,),tuple(EJ['hari'][0][3:]),24)}
 for sh in shots:
     v,t=sh.split('-')[1:];loc,tg,ln=V[v]
     cam.location=loc;cam.rotation_euler=(Vector(tg)-Vector(loc)).to_track_quat('-Z','Y').to_euler();cd.lens=ln

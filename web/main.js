@@ -60,8 +60,9 @@ const RIG=`attribute vec4 pA,pB,pC,pD;
 vec2 rot2(vec2 q,float a){float c=cos(a),s=sin(a);return vec2(q.x*c-q.y*s,q.x*s+q.y*c);}
 void rig(inout vec3 P,inout vec3 N){vec3 v=vec3(P.x,-P.z,P.y),n=vec3(N.x,-N.z,N.y);float x=uv1.x,z=1.-uv1.y,sc=pD.z,dz=pD.w,rg=step(abs(z-2.),.5),lg=step(abs(z-4.),.5);
  float q=clamp((.88*sc-v.z)/(.83*sc),0.,1.05);vec2 f=pA.xy*rg+pA.zw*lg;v.y+=f.x*q+1.6*f.y*sin(3.14159*clamp(q,0.,1.));v.z+=f.y*q;
- if(dz>-.1&&abs(z)<.5&&abs(x)<.01&&v.z<.86*sc){float w=clamp(v.x*6.5,-1.,1.)*.5+.5;v.y+=mix(pA.z,pA.x,w)*.86*pow(clamp((.86*sc-v.z)/(.80*sc),0.,1.),1.15);}
- float r=step(0.,x),w=abs(x),e=clamp(w-1.,0.,1.)*mix(pB.w,pB.z,r),a=clamp(w,0.,1.)*mix(pB.y,pB.x,r);vec2 o=vec2(-.018*sc,1.04*sc+dz),h=vec2(-.012*sc,1.252*sc+dz);
+ if(dz>.12){float lo=rg*pB.x+lg*pB.y,ya=rg*pB.z+lg*pB.w;vec2 c=vec2((rg-lg)*.072*sc,f.x*q+.02);v.xy=c+rot2(v.xy-c,ya*q);n.xy=rot2(n.xy,ya*q);v.x+=lo*q;}      // the courtesan on high clogs: pB carries the outward sweep and turn of the feet, her arms being folded
+ if(dz>-.1&&abs(z)<.5&&abs(x)<.01&&v.z<.86*sc){float w=clamp(v.x*6.5,-1.,1.)*.5+.5;v.y+=mix(pA.z,pA.x,w)*.86*pow(clamp((.86*sc-v.z)/(.80*sc),0.,1.),1.15);if(dz>.12)v.x+=mix(pB.y,pB.x,w)*.45*clamp((.70*sc-v.z)/(.70*sc),0.,1.);}
+ float r=step(0.,x),w=abs(x),ar=step(dz,.12),e=ar*clamp(w-1.,0.,1.)*mix(pB.w,pB.z,r),a=ar*clamp(w,0.,1.)*mix(pB.y,pB.x,r);vec2 o=vec2(-.018*sc,1.04*sc+dz),h=vec2(-.012*sc,1.252*sc+dz);
  v.yz=o+rot2(v.yz-o,e);v.yz=h+rot2(v.yz-h,a);n.yz=rot2(n.yz,e+a);
  float hd=z>.02&&z<1.5?min(z,1.):0.;vec2 k=vec2(-.01*sc,1.36*sc+dz);v.yz=k+rot2(v.yz-k,-pD.x*hd);n.yz=rot2(n.yz,-pD.x*hd);v.xy=rot2(v.xy,pC.w*hd);n.xy=rot2(n.xy,pC.w*hd);
  float t=smoothstep(.90*sc+dz,1.22*sc+dz,v.z)*pC.x;v.xy=rot2(v.xy,t);n.xy=rot2(n.xy,t);
@@ -69,7 +70,7 @@ void rig(inout vec3 P,inout vec3 N){vec3 v=vec3(P.x,-P.z,P.y),n=vec3(N.x,-N.z,N.
  float u=clamp(v.z/.9,0.,1.);v.x+=pC.y*u;v.z+=pC.z*u*(1.-rg)*(1.-lg);P=vec3(v.x,v.z,-v.y);N=vec3(n.x,n.z,-n.y);}
 `;
 function crowdMat(k){const id=k+'C';if(mats[id])return mats[id];const m=material(k).clone();if(!m.userData.e){m.emissive.set(0xffb066);m.emissiveMap=m.map;m.userData.e=k=='face'?.24:.20}
-  m.onBeforeCompile=s=>{s.vertexShader=(/attribute vec2 uv1/.test(s.vertexShader)?'':'attribute vec2 uv1;\n')+RIG+s.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n vec3 rigP=position;rig(rigP,objectNormal);').replace('#include <begin_vertex>','vec3 transformed=rigP;');s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance*=vColor.rgb;')};m.customProgramCacheKey=()=>'crowd2';return mats[id]=m}
+  m.onBeforeCompile=s=>{s.vertexShader=(/attribute vec2 uv1/.test(s.vertexShader)?'':'attribute vec2 uv1;\n')+RIG+s.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n vec3 rigP=position;rig(rigP,objectNormal);').replace('#include <begin_vertex>','vec3 transformed=rigP;');s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance*=vColor.rgb;')};m.customProgramCacheKey=()=>'crowd3';return mats[id]=m}
 
 // ---- time of day
 const L3=(a,b,t)=>a.clone().lerp(b,t), C=(r,g,b)=>new THREE.Color(r,g,b), sm=THREE.MathUtils.smoothstep, dir=new V3();
@@ -87,7 +88,7 @@ function setTime(h){
   const hz=L3(C(.028,.040,.082),L3(C(.72,.92,1.18),C(.80,.50,.33),warm*.8),day);scene.fog.color.copy(hz);hzU.value.copy(hz);far.material.color.copy(C(.16,.165,.17));
   const u=envSky.material.uniforms;u.a.value.copy(L3(C(.02,.035,.09),C(.30,.48,.85),day));u.b.value.copy(hz);u.c.value.copy(L3(C(.02,.02,.022),C(.20,.19,.175),day));
   env?.dispose();env=pm.fromScene(envScene,0,.1,100);scene.environment=env.texture;scene.environmentIntensity=.85-.33*day;
-  R.toneMappingExposure=.80+.35*n;bloom.strength=.06+.24*n;
+  R.toneMappingExposure=.80+.35*n+.48*warm*(1-n);bloom.strength=.06+.24*n;
   for(const m of Object.values(mats))if(m.userData.e)m.emissiveIntensity=m.userData.e*n+(m.userData.d||0)*day;
   hour=h;shadowDirty=true;late.value=sm(h,21.5,26);const H=Math.floor(h)%24,nx=h>=24?'翌':'';$('#clock').textContent=`${nx}${H}:${String(Math.round((h%1)*60)).padStart(2,'0')}`;$('#time').setAttribute('aria-valuetext',$('#clock').textContent);
 }
@@ -110,15 +111,15 @@ const uvOf=(x,z)=>{const m=E.m;return[m[0]*x-m[1]*z+m[2],m[3]*x-m[4]*z+m[5]]};
 const heightAt=(x,z)=>{const[p,q]=uvOf(x,z),W=E.hw,H=E.hh,u=THREE.MathUtils.clamp(p*(W-1),0,W-1.01),v=THREE.MathUtils.clamp(q*(H-1),0,H-1.01),i=u|0,j=v|0,a=u-i,b=v-j,g=(x,y)=>E.hgt[y*W+x]/100;return(g(i,j)*(1-a)+g(i+1,j)*a)*(1-b)+(g(i,j+1)*(1-a)+g(i+1,j+1)*a)*b};
 
 // ---- the crowd: figures drawn as instances, walkers on closed loops, only those near the viewer
-let hour=10;const share=h=>h<6?.12:h<9?.3:h<12?.6:h<17?.8:h<23?1:h<25?.4:.12, open_=h=>h>=12&&h<16||h>=17.5&&h<24;   // day and evening showing hours
+let hour=10;const share=h=>h<6?.12:h<9?.3:h<12?.6:h<17?.8:h<23?1:h<25?.4:.12, open_=h=>h>=12&&h<16||h>=18&&h<24;   // day and evening showing hours
 const NEAR=12,NEARD=(touch?7:15)**2;
 function makeCrowd({st,loops,tp},figs,root){
   const cap={},P=[];let rs=1;const rnd=()=>(rs=rs*16807%2147483647)/2147483647;
   for(const[t,x,y,z,h,k]of st)P.push({t,x,y:z,z:-y,h,sit:k,r:rnd()});
   for(const l of loops){const n=l.p.length,X=new Float32Array(n),Y=new Float32Array(n),Z=new Float32Array(n),c=new Float32Array(n+1);l.p.forEach((p,i)=>{X[i]=p[0];Y[i]=p[2];Z[i]=-p[1]});for(let i=0;i<n;i++){const j=(i+1)%n;c[i+1]=c[i]+Math.hypot(X[j]-X[i],Z[j]-Z[i])}
-    const T=c[n];for(const[t,s]of l.w){let gap=T;for(const[,o]of l.w)if(o!=s)gap=Math.min(gap,((s-o)%T+T)%T);      // a pause never lets the next person catch up
-      const r=l.pro?0:rnd(),q=l.pro?0:Math.min(3.5+rnd()*4.5,(gap-1)/l.v);P.push({t,s,l:{n,X,Y,Z,c,v:l.v},r,pro:l.pro,sit:0,q:q<2.4?0:q,T:26+rnd()*34})}}
-  for(const p of P){const m=tp[p.t];p.k=m[0];p.sc=m[1];p.dz=m[2];p.dr=m[3];p.dl=m[4];p.fem=m[5];p.o=rnd();p.st=p.pro?.55:p.fem?.84:1;p.bow=/^(m|w|keep|bench|benchw)$/.test(p.k)&&p.o<.55?1:0}
+    const T=c[n];for(const[t,s,off=0]of l.w){let gap=T;for(const[,o]of l.w)if(o!=s)gap=Math.min(gap,((s-o)%T+T)%T);      // a pause never lets the next person catch up
+      const r=l.pro?0:rnd(),q=l.pro?0:Math.min(3.5+rnd()*4.5,(gap-1)/l.v);P.push({t,s,off,l:{n,X,Y,Z,c,v:l.v},r,pro:l.pro,sit:0,q:q<2.4?0:q,T:26+rnd()*34})}}
+  for(const p of P){const m=tp[p.t];p.k=m[0];p.sc=m[1];p.dz=m[2];p.dr=m[3];p.dl=m[4];p.fem=m[5];p.o=rnd();p.hachi=p.pro&&p.dz>.12;if(p.sit>1){p.up=p.sit==3;p.sit=0;p.see=1;p.r=0}p.st=p.pro?.55:p.fem?.84:1;p.bow=/^(m|w|keep|bench|benchw)$/.test(p.k)&&p.o<.55?1:0}
   for(const p of P)cap[p.t]=(cap[p.t]||0)+1;
   const I={},A={};for(const t in cap)for(const q of['h','p']){const N_=q=='h'?Math.min(cap[t],NEAR):cap[t],a=[4,4,4,4,16].map(k=>{const b=new THREE.InstancedBufferAttribute(new Float32Array(N_*k),k);b.setUsage(THREE.DynamicDrawUsage);return b});A[q+t]=a;
     I[q+t]=(figs[q+t]||[]).map(([k,g])=>{g=g.clone();['pA','pB','pC','pD'].forEach((n,i)=>g.setAttribute(n,a[i]));const m=new THREE.InstancedMesh(g,crowdMat(k),N_);m.instanceMatrix=a[4];m.frustumCulled=false;m.receiveShadow=true;m.count=0;root.add(m);return m})}
@@ -130,24 +131,31 @@ const ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)},iss
 function stride(p,t){const v=p.l.v;if(!p.q)return[p.s+v*t,1,-1];const u=t+p.o*p.T,n=Math.floor(u/p.T),x=u-n*p.T,M=x-RP*iss(x/RP)+RP*iss((x-p.q+RP)/RP);
   return[p.s+v*(p.T*n+p.T*M/(p.T-p.q+RP)-p.o*p.T),1-ss(0,RP,x)+ss(p.q-RP,p.q,x),x<p.q?x/p.q:-1]}
 const foot=(u,a)=>{u-=Math.floor(u);if(u<.6)return[a*(1-2*u/.6),0];const t=(u-.6)/.4;return[a*(-1+2*t*t*(3-2*t)),.055*Math.sin(Math.PI*t)]};
+const swing=u=>{u-=Math.floor(u);return u<.6?0:Math.sin(Math.PI*(u-.6)/.4)**2};     // soto-hachimonji: the free foot goes round the outside before it is set down in front
 const PZ=new Float32Array(16);
 function pose(p,d,m,g){const o=PZ,t=clock+p.o*90;o.fill(0);o[14]=p.sc;o[15]=p.dz;if(still)return o;
   if(p.l&&m>.001){const a=.3*p.st,ph=d/p.st+p.o,R_=foot(ph,a),L_=foot(ph+.5,a),k=p.fem?.22:.29,s=R_[0]/a;o[0]=R_[0]*m;o[1]=R_[1]*m;o[2]=L_[0]*m;o[3]=L_[1]*m;
-    o[4]=-k*s*p.dr*m;o[5]=k*s*p.dl*m;o[6]=(.16+.14*Math.max(-s,0))*p.dr*m;o[7]=(.16+.14*Math.max(s,0))*p.dl*m;o[8]=.07*s*m;o[9]=.012*Math.sin(2*Math.PI*(ph-.05))*m;o[10]=(-.016+.016*Math.cos(4*Math.PI*(ph-.55)))*m;o[11]=-.05*s*m}
+    o[4]=-k*s*p.dr*m;o[5]=k*s*p.dl*m;o[6]=(.16+.14*Math.max(-s,0))*p.dr*m;o[7]=(.16+.14*Math.max(s,0))*p.dl*m;o[8]=.07*s*m;o[9]=.012*Math.sin(2*Math.PI*(ph-.05))*m;o[10]=(-.016+.016*Math.cos(4*Math.PI*(ph-.55)))*m;o[11]=-.05*s*m;
+    if(p.hachi){const A_=swing(ph),B_=swing(ph+.5);o[4]=.185*A_*m;o[5]=-.185*B_*m;o[6]=(-.10-.42*A_)*m;o[7]=(.10+.42*B_)*m;o[1]*=.55;o[3]*=.55;o[8]=.045*s*m;o[9]=.030*Math.sin(2*Math.PI*(ph-.05))*m;o[11]=-.02*s*m}}
   if(m<1){const w=1-m;let yaw,bow=0;                             // standing: breathe, shift weight, look round, sometimes a small bow
     if(p.l){yaw=Math.sin(g*Math.PI*2)*.62*(p.o<.5?1:-1);if(p.bow){bow=ss(.30,.45,g)*(1-ss(.58,.75,g));yaw*=1-ss(.18,.30,g)*(1-ss(.75,.9,g))}}
     else{const T=15+p.o*11,x=(t%T)/T,c=Math.floor(t/T)%3;yaw=.5*(ss(.10,.17,x)-ss(.34,.41,x))-.42*(ss(.55,.62,x)-ss(.80,.87,x));if(p.o>.5)yaw=-yaw;if(p.bow&&c==0){bow=ss(.44,.48,x)*(1-ss(.51,.56,x))}}
     o[8]+=w*(.035*Math.sin(t*.43)+yaw*.18);o[9]+=w*(p.sit||p.dz<-.1?.003:.011)*Math.sin(t*.37);o[10]+=w*.0025*Math.sin(t*1.5);o[11]+=w*yaw;o[12]=w*(.03*Math.sin(t*.61)+bow*.20);o[13]=w*bow*.36;o[4]+=w*(.03*Math.sin(t*.5)+bow*.30)*p.dr;o[5]+=w*(-.03*Math.sin(t*.47)+bow*.30)*p.dl;o[6]+=w*.10*p.dr;o[7]+=w*.10*p.dl}
   return o}
+const OI=new THREE.Vector3(1e6,0,0),dochu=h=>h>=16&&h<20;      // from the hour of the monkey (Yoshiwara junitoki) until about the fifth bell of the evening
 const M4=new THREE.Matrix4();let clock=0;
+function whereNow(){const p=E.crowd.P.find(p=>p.hachi),l=p.l,T=l.c[l.n],s=((stride(p,clock)[0]%T)+T)%T;let i=0;while(l.c[i+1]<=s)i++;const j=(i+1)%l.n,f=(s-l.c[i])/(l.c[i+1]-l.c[i]),a=(i+l.n-3)%l.n,b=(i+4)%l.n;OI.set(l.X[i]+(l.X[j]-l.X[i])*f,l.Y[i]+(l.Y[j]-l.Y[i])*f,l.Z[i]+(l.Z[j]-l.Z[i])*f);return Math.atan2(l.X[a]-l.X[b],l.Z[a]-l.Z[b])}
 function people(dt){const C_=E.crowd;if(!C_)return;if(!still)clock+=dt;const c=walk?cam.position:ctl.target,far_=walk?(touch?60:125):(touch?110:230),F2=far_*far_,sh_=share(hour),op=open_(hour);
   if(!walk&&cam.position.distanceTo(ctl.target)>620){for(const t in C_.I)for(const m of C_.I[t])m.count=0;C_.bl.count=C_.shown=0;return}
-  const N={};let nb=0,tot=0;for(const p of C_.P){if(p.sit?!op:p.r>sh_)continue;if(p.pro&&!(hour>=17.5&&hour<22||hour>=12&&hour<16))continue;let x=p.x,y=p.y,z=p.z,h=p.h,d=0,mv=0,gs=-1;
-    if(p.l){const l=p.l,T=l.c[l.n],D_=stride(p,clock),s=((D_[0]%T)+T)%T;d=D_[0];mv=D_[1];gs=D_[2];let i=Math.min(l.n-1,Math.floor(s/T*l.n));while(l.c[i]>s)i--;while(l.c[i+1]<=s)i++;const j=(i+1)%l.n,f=(s-l.c[i])/(l.c[i+1]-l.c[i]);x=l.X[i]+(l.X[j]-l.X[i])*f;z=l.Z[i]+(l.Z[j]-l.Z[i])*f;if((x-c.x)**2+(z-c.z)**2>F2)continue;y=l.Y[i]+(l.Y[j]-l.Y[i])*f;
-      const i0=(i+l.n-1)%l.n,k0=(i+2)%l.n,k1=(i+3)%l.n,dx=(l.X[k0]+(l.X[k1]-l.X[k0])*f)-(l.X[i0]+(l.X[i]-l.X[i0])*f),dz=(l.Z[k0]+(l.Z[k1]-l.Z[k0])*f)-(l.Z[i0]+(l.Z[i]-l.Z[i0])*f);h=Math.atan2(-dx,-dz)}
+  const N={};let nb=0,tot=0;for(const p of C_.P){if(p.sit?!op:p.r>sh_)continue;if((p.pro||p.see)&&!dochu(hour))continue;let x=p.x,y=p.y,z=p.z,h=p.h,d=0,mv=0,gs=-1;
+    if(p.l){const l=p.l,T=l.c[l.n],D_=stride(p,clock),s=((D_[0]%T)+T)%T;d=D_[0];mv=D_[1];gs=D_[2];let i=Math.min(l.n-1,Math.floor(s/T*l.n));while(l.c[i]>s)i--;while(l.c[i+1]<=s)i++;const j=(i+1)%l.n,f=(s-l.c[i])/(l.c[i+1]-l.c[i]);x=l.X[i]+(l.X[j]-l.X[i])*f;z=l.Z[i]+(l.Z[j]-l.Z[i])*f;if((x-c.x)**2+(z-c.z)**2>F2&&!p.hachi)continue;y=l.Y[i]+(l.Y[j]-l.Y[i])*f;
+      const i0=(i+l.n-1)%l.n,k0=(i+2)%l.n,k1=(i+3)%l.n,dx=(l.X[k0]+(l.X[k1]-l.X[k0])*f)-(l.X[i0]+(l.X[i]-l.X[i0])*f),dz=(l.Z[k0]+(l.Z[k1]-l.Z[k0])*f)-(l.Z[i0]+(l.Z[i]-l.Z[i0])*f);h=Math.atan2(-dx,-dz);if(p.off){x+=Math.cos(h)*p.off;z-=Math.sin(h)*p.off}if(p.hachi){OI.set(x,y,z);OI.h=h}}
     else if((x-c.x)**2+(z-c.z)**2>F2)continue;
-    if(walk&&(x-c.x)**2+(z-c.z)**2<2.2)continue;                 // never fills the whole view
-    const e2=(x-cam.position.x)**2+(z-cam.position.z)**2+(y-cam.position.y)**2,id=(e2<NEARD&&(N['h'+p.t]||0)<NEAR?'h':'p')+p.t,n=N[id]??=0;M4.makeRotationY(h);M4.setPosition(x,y,z);const A=C_.A[id],o=pose(p,d,mv,gs);M4.toArray(A[4].array,n*16);for(let i=0;i<4;i++)for(let j=0;j<4;j++)A[i].array[n*4+j]=o[i*4+j];N[id]++;tot++;
+    if(p.see){const ox=OI.x-x,oz=OI.z-z,w=1-ss(9,17,Math.hypot(ox,oz)),a=Math.atan2(-ox,-oz)-h;h+=w*Math.atan2(Math.sin(a),Math.cos(a))}      // onlookers turn to the procession as it passes
+    if(p.hachi&&(x-c.x)**2+(z-c.z)**2>F2)continue;
+    if(walk&&(x-c.x)**2+(z-c.z)**2<(p.pro?1:2.2))continue;                 // never fills the whole view
+    const e2=(x-cam.position.x)**2+(z-cam.position.z)**2+(y-cam.position.y)**2,id=(e2<NEARD&&(N['h'+p.t]||0)<NEAR?'h':'p')+p.t,n=N[id]??=0;M4.makeRotationY(h);M4.setPosition(x,y,z);const A=C_.A[id],o=pose(p,d,mv,gs);if(!p.pro&&!p.sit&&p.dz>-.1&&dochu(hour)&&!still){const ox=OI.x-x,oz=OI.z-z,w=1-ss(5,11,Math.hypot(ox,oz)),a=Math.atan2(-ox,-oz)-h;o[11]+=w*THREE.MathUtils.clamp(Math.atan2(Math.sin(a),Math.cos(a)),-1,1);if(p.up)o[12]+=.30*w}      // heads turn after her, as in Eisen's print
+    M4.toArray(A[4].array,n*16);for(let i=0;i<4;i++)for(let j=0;j<4;j++)A[i].array[n*4+j]=o[i*4+j];N[id]++;tot++;
     if(p.l){M4.makeTranslation(x,y+.03,z);C_.bl.setMatrixAt(nb++,M4)}}
   for(const t in C_.I){const n=N[t]||0;for(const m of C_.I[t])m.count=n;if(n)for(const a of C_.A[t]){a.clearUpdateRanges();a.addUpdateRange(0,n*a.itemSize);a.needsUpdate=true}}
   C_.bl.count=nb;C_.bl.instanceMatrix.needsUpdate=true;C_.shown=tot}
@@ -163,13 +171,15 @@ const w=(x,y,z)=>new V3(x,z,-y);
 const ej=await get('edo.json','json'),fr=ej.frame,PO=fr.O,PU=fr.U,PV=fr.V;
 const at=(a,b,z)=>w(PO[0]+PU[0]*a+PV[0]*b,PO[1]+PU[1]*a+PV[1]*b,z);
 const VIEWS={'全景':[at(-255,-215,190),at(75,8,0)],'区画':[at(-60,60,120),at(85,-8,0)],'見返り柳':[at(-158,-60,0),at(-138,-36,5.6),1],'大門':[at(-62,-9.5,0),at(-43,.8,4.9),1],'仲之町':[at(-34,-3.6,0),at(10,-2.2,5.0),1],'江戸町一丁目':[at(1.2,24,0),at(-3.4,38,4.35),1],'張見世':[w(...ej.hari[0].slice(0,3)),w(...ej.hari[0].slice(3)),1],'水道尻':[at(203,-3.6,0),at(160,-1.6,5.2),1]};
+const DO='花魁道中',DOTXT='花魁道中：夕七つ（16時ごろ）から五つ（20時ごろ）。時刻・並び・下駄・髪飾り・帯は江戸後期の記録と錦絵の解説に合わせました。歩く速さ、着物の色、紋、見物の人数は推定・創作です。子どもの禿（かむろ）も付きましたが、ここでは表していません。';
 let walk=false,fly=null,view='全景';const keys={},look={y:0,p:0};
 let drop=null;
-function go(n,now){const[p,t,wk]=VIEWS[n];drop=null;walk=!!wk;ctl.enabled=!walk;cam.near=walk?.15:1.5;cam.fov=walk?62:46;cam.updateProjectionMatrix();
+function go(n,now){if(n==DO){if(era!='edo'){setEra('edo').then(()=>era=='edo'&&go(n,now));return}if(!dochu(hour)){$('#time').value=18;setTime(18)}const h=whereNow(),f=[-Math.sin(h),-Math.cos(h)],s=[Math.cos(h),-Math.sin(h)];VIEWS[n]=[new V3(OI.x+f[0]*6.6+s[0]*2.15,OI.y,OI.z+f[1]*6.6+s[1]*2.15),new V3(OI.x,OI.y+1.7,OI.z),1]}
+  $('#src').textContent=n==DO?DOTXT:TXT[era][2];const[p,t,wk]=VIEWS[n];drop=null;walk=!!wk;ctl.enabled=!walk;cam.near=walk?.15:1.5;cam.fov=walk?62:46;cam.updateProjectionMatrix();
   if(walk||now||still){cam.position.copy(p);if(walk)free();ctl.target.copy(t);cam.lookAt(t);fly=null;const e_=cam.position.clone();if(walk)e_.y=heightAt(e_.x,e_.z)+1.65;const d=t.clone().sub(e_).normalize();look.y=Math.atan2(-d.x,-d.z);look.p=Math.asin(d.y)}else fly={a:cam.position.clone(),b:p,c:ctl.target.clone(),d:t,k:0};
-  view=n;document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.textContent==n));shadowDirty=true;
+  view=n;document.querySelectorAll('#views button').forEach(b=>{b.setAttribute('aria-pressed',b.textContent==n);if(b.textContent==n)b.parentNode.scrollLeft=b.offsetLeft-b.parentNode.offsetLeft-(b.parentNode.clientWidth-b.offsetWidth)/2});shadowDirty=true;
   $('#hint').textContent=walk?'W A S D / 矢印キーで移動　ドラッグで見回す　Shiftで速く':'地名を押すとそこに降ります　ドラッグで回転　右ドラッグで移動　ホイールで拡大'}
-for(const n in VIEWS){const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>{go(n);b.blur()};$('#views').append(b)}
+for(const n of[...Object.keys(VIEWS).slice(0,5),DO,...Object.keys(VIEWS).slice(5)]){const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>{go(n);b.blur()};$('#views').append(b)}
 addEventListener('keydown',e=>{if(walk&&e.target.tagName!='INPUT'&&/^(Arrow|Key[WASD])/.test(e.code))e.preventDefault();keys[e.code]=e.target.tagName!='INPUT'});addEventListener('keyup',e=>keys[e.code]=false);addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 let drag=null;const el=R.domElement;el.addEventListener('pointerdown',e=>{fly=null;if(walk){drag=[e.clientX,e.clientY,performance.now(),0];el.setPointerCapture(e.pointerId)}});
 el.addEventListener('pointermove',e=>{if(!walk||!drag)return;const dx=e.clientX-drag[0],dy=e.clientY-drag[1];look.y+=dx*.0035;look.p=THREE.MathUtils.clamp(look.p+dy*.003,-1.2,1.2);drag[0]=e.clientX;drag[1]=e.clientY;drag[3]+=Math.abs(dx)+Math.abs(dy)});
@@ -193,7 +203,8 @@ const box=$('#labels'),NOWL=[[...PT(-44,0),11,'大門跡'],[...PT(87,0),20,'仲�
 function PT(a,b){return[PO[0]+PU[0]*a+PV[0]*b,PO[1]+PU[1]*a+PV[1]*b]}
 // at street level: the name of each side street at its corner, and the main street in between
 const KN=1.937,CORNER=[['江戸町一丁目','江戸町二丁目'],['揚屋町','角町'],['京町一丁目','京町二丁目']].flatMap(([a,b],i)=>[[...PT(i*45*KN,3*KN+3),6.6,a,1],[...PT(i*45*KN,-3*KN-3),6.6,b,1]]).concat([-12,22,67,105].map(a=>[...PT(a*KN,0),7.4,'仲之町',1]));
-let tags=[];function setLabels(){box.replaceChildren();const L=era=='now'?NOWL.concat([[...E.data.shrine,14,'吉原神社'],[...E.data.willow,11,'見返り柳']]):E.data.labels.concat(CORNER);tags=L.map(l=>{const go_=l[3]!='旧吉原の範囲',e=document.createElement(go_?'button':'span');e.textContent=l[3];if(go_){e.type='button';e.setAttribute('aria-label',l[3]+'に降りる')}box.append(e);const t={e,n:l[3],st:l[4],x:l[0],y:l[1],p:w(l[0],l[1],l[2])};if(go_)e.onclick=()=>{land(t);e.blur()};return t})}
+let tags=[];function setLabels(){box.replaceChildren();const L=era=='now'?NOWL.concat([[...E.data.shrine,14,'吉原神社'],[...E.data.willow,11,'見返り柳']]):E.data.labels.concat(CORNER);tags=L.map(l=>{const go_=l[3]!='旧吉原の範囲',e=document.createElement(go_?'button':'span');e.textContent=l[3];if(go_){e.type='button';e.setAttribute('aria-label',l[3]+'に降りる')}box.append(e);const t={e,n:l[3],st:l[4],x:l[0],y:l[1],p:w(l[0],l[1],l[2])};if(go_)e.onclick=()=>{land(t);e.blur()};return t});
+  if(era=='edo'){const e=document.createElement('button');e.type='button';e.textContent=DO;e.setAttribute('aria-label',DO+'を見に行く');e.onclick=()=>{go(DO);e.blur()};box.append(e);tags.unshift({e,n:DO,pro:1,p:new V3(),far:140})}}
 box.addEventListener('wheel',e=>{e.preventDefault();el.dispatchEvent(new WheelEvent('wheel',e))},{passive:false});
 // ---- coming down at a place name: where to stand and what to look at, in plan coordinates [a,b, a,b,height of the thing looked at above the ground]
 const GK=KN,KB={p:85.1*KN,m:-74.1*KN},SIDE={'江戸町一丁目':[0,1],'揚屋町':[1,1],'京町一丁目':[2,1],'江戸町二丁目':[0,-1],'角町':[1,-1],'京町二丁目':[2,-1]},
@@ -214,7 +225,7 @@ function spot(t){[t.a,t.b]=ab(t.x,t.y);let s=null;
   let p,q,h;if(s){p=at(s[0],s[1],0);q=at(s[2],s[3],0);h=s[4]}else{const o=opening(t.p.x,t.p.z,/丁目/.test(t.n)?45:14,/神社|柳/.test(t.n));p=new V3(o.u,0,o.v);q=new V3(o.tx,0,o.tz);h=/神社|柳/.test(t.n)?2.6:2.4}
   for(let r=0;r<40&&blocked(p.x,p.z);r+=.5)for(let i=0;i<24;i++){const a=i/24*6.2832,u=p.x+Math.cos(a)*r,v=p.z+Math.sin(a)*r;if(!blocked(u,v)){p.x=u;p.z=v;r=99;break}}
   p.y=heightAt(p.x,p.z)+1.65;q.y=heightAt(q.x,q.z)+h;return[p,q]}
-function afoot(p,y,pi){drop=null;fly=null;walk=true;ctl.enabled=false;cam.near=.15;cam.fov=62;cam.updateProjectionMatrix();cam.position.copy(p);if(blocked(p.x,p.z))free();look.y=y;look.p=pi;shadowDirty=true;$('#hint').textContent='W A S D / 矢印キーで移動　ドラッグで見回す　Shiftで速く　上空へは「全景」'}
+function afoot(p,y,pi){$('#src').textContent=TXT[era][2];drop=null;fly=null;walk=true;ctl.enabled=false;cam.near=.15;cam.fov=62;cam.updateProjectionMatrix();cam.position.copy(p);if(blocked(p.x,p.z))free();look.y=y;look.p=pi;shadowDirty=true;$('#hint').textContent='W A S D / 矢印キーで移動　ドラッグで見回す　Shiftで速く　上空へは「全景」'}
 async function land(t){if(busy||drop)return;const[p,q]=spot(t),d=q.clone().sub(p).normalize(),y=Math.atan2(-d.x,-d.z),pi=THREE.MathUtils.clamp(Math.asin(d.y),-.5,.5);view=t.n;document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed','false'));
   if(still)return afoot(p,y,pi);
   if(walk){drop={wait:1};$('#fade').classList.add('on');await new Promise(r=>setTimeout(r,230));if(drop?.wait)afoot(p,y,pi);$('#fade').classList.remove('on');return}
@@ -222,7 +233,8 @@ async function land(t){if(busy||drop)return;const[p,q]=spot(t),d=q.clone().sub(p
 
 // today's view keeps the outline of the old moat as a faint curtain
 const old=(()=>{const k=fr.ken,a0=-25.8*k,a1=119*k,b0=-86.5*k,b1=97.5*k,q=[[a0,b0],[a1,b0],[a1,b1],[a0,b1],[a0,b0]],p=[],c=[];for(let i=0;i<4;i++){const A=PT(...q[i]),B=PT(...q[i+1]);for(const[P,h]of[[A,0],[B,0],[B,1],[A,0],[B,1],[A,1]]){p.push(P[0],2+h*16,-P[1]);c.push(1,.50,.14,h?.04:.62)}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c,4));const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,side:THREE.DoubleSide,depthWrite:false,depthTest:false,fog:false}));m.renderOrder=5;scene.add(m);return m})();
-const v_=new V3();function drawLabels(){old.visible=era=='now'&&!walk&&$('#names').checked;const on=$('#names').checked&&!(drop&&!drop.wait);box.hidden=!on;if(!on)return;const R_=[],seen={};const L_=walk?[...tags].sort((a,b)=>a.p.distanceToSquared(cam.position)-b.p.distanceToSquared(cam.position)):tags;for(const t of L_){v_.copy(t.p);if(walk)v_.y=Math.min(v_.y,cam.position.y+3.4);const near=!walk||Math.hypot(t.p.x-cam.position.x,t.p.z-cam.position.z)<(t.far||95);v_.project(cam);const x=(v_.x+1)/2*innerWidth,y=(1-v_.y)/2*innerHeight,hw=t.e.offsetWidth/2+4;let ok=near&&(walk?!seen[t.n]:!t.st)&&v_.z<1&&x>hw&&x<innerWidth-hw&&y>(Math.abs(x-innerWidth/2)<hw+145?188:90)&&y<innerHeight-120;if(ok)for(const r of R_)if(Math.abs(r[0]-x)<r[2]+hw&&Math.abs(r[1]-y)<26){ok=false;break}t.e.style.visibility=ok?'visible':'hidden';if(ok){seen[t.n]=1;R_.push([x,y,hw]);t.e.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`}}}
+const v_=new V3();function drawLabels(){old.visible=era=='now'&&!walk&&$('#names').checked;const on=$('#names').checked&&!(drop&&!drop.wait);box.hidden=!on;if(!on)return;const R_=[],seen={};const L_=walk?[...tags].sort((a,b)=>a.p.distanceToSquared(cam.position)-b.p.distanceToSquared(cam.position)):tags;if(tags[0]?.pro&&dochu(hour)){if(!walk&&cam.position.distanceTo(ctl.target)>620)whereNow();tags[0].p.set(OI.x,OI.y+3.5,OI.z)}
+  for(const t of L_){if(t.pro&&(!dochu(hour)||walk&&t.p.distanceTo(cam.position)<14)){t.e.style.visibility='hidden';continue}v_.copy(t.p);if(walk)v_.y=Math.min(v_.y,cam.position.y+3.4);const near=!walk||Math.hypot(t.p.x-cam.position.x,t.p.z-cam.position.z)<(t.far||95);v_.project(cam);const x=(v_.x+1)/2*innerWidth,y=(1-v_.y)/2*innerHeight,hw=t.e.offsetWidth/2+4;let ok=near&&(walk?!seen[t.n]:!t.st)&&v_.z<1&&x>hw&&x<innerWidth-hw&&y>(Math.abs(x-innerWidth/2)<hw+145?188:90)&&y<innerHeight-120;if(ok)for(const r of R_)if(Math.abs(r[0]-x)<r[2]+hw&&Math.abs(r[1]-y)<26){ok=false;break}t.e.style.visibility=ok?'visible':'hidden';if(ok){seen[t.n]=1;R_.push([x,y,hw]);t.e.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`}}}
 // ---- the switch: same place, same camera, other century
 const TXT={now:['現在の吉原','東京都台東区千束四丁目 周辺','出典：国土交通省 Project PLATEAU（台東区 2025年度）、国土地理院 空中写真・標高タイルを加工して作成。屋根・外壁・樹木・吉原神社の鳥居は推定による表現です。'],edo:['江戸後期の新吉原','同じ場所の復元（春、桜の植えられた頃）','街区の寸法は「新吉原之図」（国立国会図書館蔵）を読み取り、今の道路に合わせました。建物の並び・間取り・色、堀の外側、田畑は推定です。遊女の多くは借金に縛られ、堀と大門で自由な外出を禁じられていました。人物と店は創作です。']};
 let busy=false,frames=0;
