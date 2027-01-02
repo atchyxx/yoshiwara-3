@@ -2,11 +2,12 @@
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from geo import *
 from out import export
-import plan
-fronts=[];stats=dict(bldg=0,pitched=0,flat=0,front=0)
+import plan,today
+WF=[];NC=np.array(plan.W(60,0));fronts=[];stats=dict(bldg=0,pitched=0,flat=0,front=0)
 def acunit(x,y,z,e,n):
     for i in range(int(rng.integers(1,4))):box('metal',(x+e[0]*i*1.1,y+e[1]*i*1.1),e,n,.42,.17,z,z+.75,(.80,.80,.78))
 for b in S['bldg']:
+    if b['id'] in today.DROP:continue
     R=[clean(r) for r in b['rings']];P=R[0]
     if len(P)<3 or abs(area(P))<3:continue
     if area(P)<0:P=P[::-1]
@@ -82,6 +83,7 @@ for b in S['bldg']:
         for i in range(len(r)):
             p,q=np.array(r[i]),np.array(r[(i+1)%len(r)]);l=float(np.hypot(*(q-p)));d=(q-p)/l;nr=np.array([d[1],-d[0]]);mid=(p+q)/2
             if l<.05:continue
+            if l>2.5 and math.hypot(*(mid-NC))<290 and (isroad(*(mid+nr*1.3)) or isroad(*(mid+nr*2.6))):WF.append((p,q,nr,g,g+gh,top if not planes else min(zf(p),zf(q)),up_,b['use'],fh,0))
             bays=max(1,round(l/Bw)) if l>1.1 else l/Bw*.05
             rd_=l>1.6 and (isroad(*(mid+nr*1.3)) or isroad(*(mid+nr*2.6)));blind=l<1.1 or isb(*(mid+nr*.7))
             pts=[(p,0)]
@@ -108,7 +110,7 @@ for b in S['bldg']:
                 pi,qi=p-nr*.18,q-nr*.18;face('conc',[(*p,top),(*q,top),(*qi,top),(*pi,top)],[(0,0),(l/4,0),(l/4,.05),(0,.05)],col*.9);face('conc',[(*qi,top-par),(*pi,top-par),(*pi,top),(*qi,top)],[(0,0),(l/4,0),(l/4,.2),(0,.2)],col*.85)
             if is3d:
                 stats['front']+=1;pass
-            elif rd_ and not planes and rng.random()<.35 and b['use'] in('402','413') and h>6:   # vertical blank sign
+            elif rd_ and not planes and rng.random()<.35 and math.hypot(*(mid-NC))>290 and b['use'] in('402','413') and h>6:   # vertical blank sign
                 c0=p+d*.6+nr*.5;zz=split+.4;box('lamp' if rng.random()<.5 else 'metal',c0,nr,d,.38,.1,zz,min(zz+rng.uniform(1.5,4),top-.3),PALA[rng.integers(6)],bot=True)
             if not rd_ and not blind and rng.random()<.3:acunit(*(mid+nr*.4),g,d,nr)
     if not pitched and ar>45 and h>5:
@@ -158,6 +160,7 @@ for i in o:
     wx,wy=X0+x/K,Y1-y/K;c=(int(wx//4.2),int(wy//4.2))
     if c in cell or near(wx,wy,10):continue
     if incem(wx,wy) and rng.random()<.8:continue
+    if today.skip_tree(wx,wy):continue
     cell.add(c);trees.append((wx,wy))
     if len(trees)>=2600:break
 import bmesh
@@ -165,8 +168,11 @@ bm=bmesh.new();bmesh.ops.create_icosphere(bm,subdivisions=2,radius=1);iv=np.arra
 def blob(x,y,z,r,col,sq=.85):
     v=iv*(1+.22*np.sin(iv@rng.normal(0,3,3)+rng.uniform(0,6))+.13*np.sin(iv@rng.normal(0,6,3)))[:,None]*np.array([r,r,r*sq])+np.array([x,y,z]);U=np.stack([v[:,0]+v[:,2]*.5,v[:,1]+v[:,2]*.7],1)/2.2
     for f in jf:face('leaf',[tuple(v[k]) for k in f],[tuple(U[k]) for k in f],col)
+from kit import tree
 for x,y in trees:
-    g=gz(x,y);r=rng.uniform(1.5,2.9);c=np.array([.17,.25,.09])*rng.uniform(.7,1.25)+np.array([rng.uniform(0,.05),0,0]);box('wood',(x,y),(1,0),(0,1),.14,.14,g-.2,g+r*1.2,W3,top=False);blob(x,y,g+r*1.55,r,c)
+    g=gz(x,y)
+    if math.hypot(x-NC[0],y-NC[1])<235:tree(x,y,g,rng.uniform(4.2,6.6));continue
+    r=rng.uniform(1.5,2.9);c=np.array([.17,.25,.09])*rng.uniform(.7,1.25)+np.array([rng.uniform(0,.05),0,0]);box('wood',(x,y),(1,0),(0,1),.14,.14,g-.2,g+r*1.2,W3,top=False);blob(x,y,g+r*1.55,r,c)
     if r>2.2:blob(x+rng.uniform(-1,1)*r*.6,y+rng.uniform(-1,1)*r*.6,g+r*1.15,r*.7,c*.9)
 # --- terrain
 Gh,Gw=dem.shape;gx=np.linspace(X0,X1,Gw);gy=np.linspace(Y1,Y0,Gh);
@@ -189,6 +195,7 @@ def spot(x,y,R,col):
 for f in fronts:spot(f[0],f[1],4.2,(.95,.50,.20))
 for p in poles[::2]:spot(p[0],p[1],7,(.26,.27,.25))
 for p in STL:spot(p[0],p[1],8,(.55,.46,.34))
+for x_,y_ in(today.b_(9.4,7),today.b_(15,6.5),today.J.P(0,1,0)[:2],today.J.P(0,7.5,0)[:2]):spot(x_,y_,7,(.60,.40,.22))
 for r in S['road']:
     P=r['rings'][0];c=np.mean(P,0)
     if math.hypot(*c)>330:spot(c[0],c[1],9,(.34,.28,.19))
@@ -197,12 +204,20 @@ _c=[(plan.math.hypot(a+146,b+45),*plan.W(a,b)) for a in np.arange(-156,-132,.5) 
 _ok=lambda x,y:isroad(x,y) and not isb(x,y) and any(not isroad(x+1.5*plan.math.cos(t),y+1.5*plan.math.sin(t)) for t in np.arange(0,6.2,.5)) and all(not isb(x+.8*plan.math.cos(t),y+.8*plan.math.sin(t)) for t in np.arange(0,6.2,.8))
 _,wx,wy=min(c for c in _c if _ok(c[1],c[2]));print('willow',plan.L(wx,wy));WIL=[wx,wy]
 plan.willow(face,wx,wy,gz(wx,wy),5.2,np.random.default_rng(4))      # Mikaeri-yanagi: position approximate
-tx,ty=xy(35.72283,139.79331)                                                   # Yoshiwara Shrine: torii only, form and exact position estimated
-o=min(((plan.math.hypot(tx+i-tx,ty+j-ty),tx+i,ty+j) for i in range(-14,15) for j in range(-14,15) if not isb(tx+i,ty+j) and not isroad(tx+i,ty+j) and isroad(tx+i-3*plan.U[0],ty+j-3*plan.U[1])),default=(0,tx,ty))
-plan.torii(face,o[1],o[2],gz(o[1],o[2]),plan.V,3.4,(1.0,.98,.94),'stone')
-SOL=(bmask&~road)[::2,::2];plan.save_mask(SOL,A+'/tex/solid_now.png');np.array(dem*100,np.int16).tofile(A+'/now_h.bin')
-lamps=[[p[0],p[1],gz(p[0],p[1]),0,0] for p in poles]+STL
-json.dump(dict(fronts=[],lamps=lamps,stats=stats,shrine=[o[1],o[2]],willow=WIL,h=[dem.shape[1],dem.shape[0]],m=[1/(X1-X0),0,-X0/(X1-X0),0,-1/(Y1-Y0),Y1/(Y1-Y0)]),open(A+'/now.json','w'))
+free=lambda x,y:not any(isb(x+a,y+b) for a,b in((0,0),(.5,0),(-.5,0),(0,.5),(0,-.5)))
+today.streets();today.zebra();today.fronts(WF,free);today.willow_corner(wx,wy);today.gateposts(free);today.jinja();today.benten();print('today',round(time.time()-t0,1),'s')
+SOL=(bmask&~road).copy();h_,w_=SOL.shape
+for b in S['bldg']:                                           # the boxes that were replaced no longer block the way
+    if b['id'] in today.DROP:
+        P=b['rings'][0];xs,ys=zip(*P);i1,j0=pix(min(xs)-1,min(ys)-1);i0,j1=pix(max(xs)+1,max(ys)+1);YY,XX=np.mgrid[i0:i1,j0:j1];wx_,wy_=X0+(XX+.5)/K,Y1-(YY+.5)/K;m=np.array([[today.inside([tuple(p) for p in offset(P if area(P)>0 else P[::-1],.5)],wx_[a,c],wy_[a,c]) for c in range(m_)] for m_ in(XX.shape[1],) for a in range(XX.shape[0])]);SOL[i0:i1,j0:j1]&=~m
+for x,y,rd in today.SOLID:
+    i0,j0=pix(x-rd,y+rd);i1,j1=pix(x+rd,y-rd);YY,XX=np.mgrid[i0:i1+1,j0:j1+1];SOL[i0:i1+1,j0:j1+1]|=np.hypot(X0+(XX+.5)/K-x,Y1-(YY+.5)/K-y)<rd
+so=SOL[::2,::2];plan.save_mask(so,A+'/tex/solid_now.png');np.array(dem*100,np.int16).tofile(A+'/now_h.bin');ppl,posed=today.people(so,None,None,None)
+lamps=[[p[0],p[1],gz(p[0],p[1]),0,0] for p in poles]+STL+[[float(a),float(b),float(c),0,0,1] for a,b,c in today.LAMP]
+lab=lambda p,h:[round(float(p[0]),2),round(float(p[1]),2),round(gz(*p)+h,2)]
+json.dump(dict(fronts=[],lamps=lamps,stats=stats,shrine=lab(today.J.P(0,-3,0)[:2],8),benten=lab(today.b_(9.4,10.5),8),willow=WIL,people=ppl,
+  views=dict(shrine=[today.J.P(.5,15.5,0)[:2],today.J.P(0,-3,gz(*today.JO)+3.0)],benten=[[float(v) for v in today.b_(8.75,3.5)],[*map(float,today.b_(9.35,10.5)),gz(*today.b_(9.4,10.5))+3.0]]),
+  h=[dem.shape[1],dem.shape[0]],m=[1/(X1-X0),0,-X0/(X1-X0),0,-1/(Y1-Y0),Y1/(Y1-Y0)]),open(A+'/now.json','w'))
 # --- to Blender
 
-export(M,'now')
+export(M,'now',posed,'figures_now')

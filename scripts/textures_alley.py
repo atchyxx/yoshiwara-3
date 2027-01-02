@@ -18,7 +18,7 @@ g=field(180,2.2);f=field(60,1);w=field(220,26);ring=np.sin((w*2.2+np.arange(N)[:
 v=.60+.055*g+.03*f+.055*ring+.04*field(90,60);c=v[...,None]*np.array([1.0,.77,.57]);wr('timber_c.jpg',c);h=g*.6+f*.5+ring*.4;wr('timber_n.jpg',nrm(h,.35),92);wr('timber_r.jpg',orm(.60-.04*ring+.04*g))
 # asphalt, 2.4 m tile: aggregate, worn wheel polish, hairline cracks, damp patches
 a1,a2,a3=field(2.2,2.2),field(4.5,4.5),field(90,90);st=np.clip(a2-.7,0,2);cr=np.abs(field(46,46)+.25*field(9,9));crack=np.clip(1-cr/.022,0,1)*(field(150,150)>.55)
-damp=1/(1+np.exp(-(field(120,120)+.2*a2-.95)*2.6))
+damp=1/(1+np.exp(-(field(120,120)+.2*a2-.95)*2.6))*.10      # almost dry: full damp patches read as puddles in daylight
 alb=.235+.030*a1+.055*st+.018*a3;alb=alb*(1-.65*crack)*(1-.36*damp);c=alb[...,None]*np.array([1.0,.985,.96]);c+=(st*.05*np.clip(field(7,7),0,1))[...,None]*np.array([1,.9,.75])
 wr('asph_c.jpg',c);h=(a1*.35+np.minimum(a2,1.2)*.8)*(1-.55*damp)-crack*2.5;wr('asph_n.jpg',nrm(h,.42),92);wr('asph_r.jpg',orm(.80+.05*a1-.46*damp))
 # washi paper for shoji and lantern skin
